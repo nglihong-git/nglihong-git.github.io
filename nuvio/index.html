@@ -42,11 +42,17 @@
   #log { white-space:pre-wrap; font-family:ui-monospace, monospace; font-size:12.5px; background:#0a0e13;
          border:1px solid #2b333d; border-radius:10px; padding:10px; min-height:60px; }
   .hidden { display:none; }
+  details { margin-top:10px; }
+  summary { cursor:pointer; color:#9da7b1; font-size:14px; }
+  .rawjson { white-space:pre-wrap; font-family:ui-monospace, monospace; font-size:12px; background:#0a0e13;
+             border:1px solid #2b333d; border-radius:10px; padding:10px; max-height:320px; overflow:auto; }
+  .ordered { margin:8px 0; padding-left:24px; font-size:14px; }
+  .ordered li { margin:4px 0; word-break:break-word; }
 </style>
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.2.1</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets and read-only home layout inspection. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.3.0</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -97,6 +103,17 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="card">
+    <h2>🏠 Home layout + Collections <span class="dim" style="font-size:13px">(read-only)</span></h2>
+    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Nothing here pushes or changes anything. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log.</div>
+    <div class="btnrow">
+      <button id="pullHomeBtn" class="secondary">⬇️ Pull home layout</button>
+      <button id="pullCollectionsBtn" class="secondary">⬇️ Pull collections</button>
+    </div>
+    <div id="homeLayoutResults"></div>
+    <div id="collectionsResults"></div>
   </div>
 
   <div class="card">
@@ -463,6 +480,7 @@ async function selectProfile(idx) {
   refreshDirtyLabels();
   refreshUndoButtons();
   disarmAllInline();
+  resetLayoutCard();
   refreshDeleteUi();
 }
 async function reloadProfile() {
@@ -952,6 +970,157 @@ async function restore(btn) {
   }
 }
 
+/* ---------- Home layout + Collections (read-only pulls, no writes) ---------- */
+function resetLayoutCard() {
+  $('homeLayoutResults').innerHTML = '';
+  $('collectionsResults').innerHTML = '';
+}
+function describePayload(payload) {
+  if (Array.isArray(payload)) return 'array, ' + payload.length + ' row(s)';
+  if (payload && typeof payload === 'object') {
+    const keys = Object.keys(payload);
+    const found = [];
+    collectArrays(payload, '', 0, found);
+    found.sort((a, b) => b.arr.length - a.arr.length);
+    const biggest = found.length ? found[0] : null;
+    return 'object, keys [' + keys.join(', ') + ']' + (biggest ? ', largest array "' + biggest.path + '": ' + biggest.arr.length + ' row(s)' : ', no array inside');
+  }
+  return typeof payload + ' value: ' + String(payload);
+}
+function collectArrays(value, path, depth, out) {
+  if (Array.isArray(value)) { out.push({ path: path || '(top-level array)', arr: value }); return; }
+  if (value && typeof value === 'object' && depth < 4) {
+    for (const k of Object.keys(value)) collectArrays(value[k], path ? path + '.' + k : k, depth + 1, out);
+  }
+}
+function fieldText(v) {
+  if (v === null) return 'null';
+  if (Array.isArray(v)) return '[array, ' + v.length + ' item(s)]';
+  if (typeof v === 'object') {
+    const t = JSON.stringify(v);
+    return t.length > 80 ? t.slice(0, 80) + '…' : t;
+  }
+  return String(v);
+}
+const ENTRY_FIELDS = ['name', 'title', 'label', 'id', 'type', 'addon', 'addon_id', 'addonId',
+  'catalog_id', 'catalogId', 'catalog', 'source', 'provider', 'platform',
+  'enabled', 'visible', 'hidden', 'order', 'sort_order', 'position'];
+function entryLine(entry) {
+  if (entry === null || typeof entry !== 'object') return esc(fieldText(entry));
+  if (Array.isArray(entry)) return esc('[array, ' + entry.length + ' item(s)]');
+  let shown = ENTRY_FIELDS.filter(f => f in entry);
+  if (!shown.length) {
+    shown = Object.keys(entry)
+      .filter(k => entry[k] === null || typeof entry[k] !== 'object')
+      .slice(0, 6);
+  }
+  const parts = shown.map(f => f + '=' + fieldText(entry[f]));
+  const rest = Object.keys(entry).filter(k => !shown.includes(k));
+  let h = esc(parts.length ? parts.join(' · ') : '(object with no scalar fields)');
+  if (rest.length) h += ' <span class="dim">(+ ' + rest.length + ' more field(s): ' + esc(rest.slice(0, 8).join(', ')) + (rest.length > 8 ? ', …' : '') + ')</span>';
+  return h;
+}
+function renderPayload(container, title, payload, filename) {
+  const wrap = document.createElement('div');
+  wrap.className = 'row';
+  let h = '<div class="rowhead"><b>' + esc(title) + '</b><span class="spacer"></span>' +
+    '<button class="small secondary" data-dl>⬇️ Download JSON</button></div>';
+  h += '<div class="dim" style="font-size:13px; margin-top:4px">' + esc(describePayload(payload)) + '</div>';
+  if (payload && typeof payload === 'object' && !Array.isArray(payload)) {
+    const scalars = Object.keys(payload).filter(k => payload[k] === null || typeof payload[k] !== 'object');
+    if (scalars.length) {
+      h += '<div style="font-size:13px; margin-top:4px">' +
+        esc(scalars.map(k => k + '=' + fieldText(payload[k])).join(' · ')) + '</div>';
+    }
+  }
+  const sections = [];
+  collectArrays(payload, '', 0, sections);
+  sections.sort((a, b) => b.arr.length - a.arr.length);
+  if (!sections.length) {
+    h += '<div class="dim" style="margin-top:8px">no ordered array found in this payload, raw JSON below is the whole story</div>';
+  }
+  for (const sec of sections) {
+    h += '<div style="margin-top:10px"><b>' + esc(sec.path) + '</b> <span class="dim">(' + sec.arr.length + ' entr' + (sec.arr.length === 1 ? 'y' : 'ies') + ', in stored order)</span></div>';
+    if (!sec.arr.length) { h += '<div class="dim">empty</div>'; continue; }
+    const cap = 500;
+    h += '<ol class="ordered">' + sec.arr.slice(0, cap).map(e => '<li>' + entryLine(e) + '</li>').join('') + '</ol>';
+    if (sec.arr.length > cap) h += '<div class="dim">… ' + (sec.arr.length - cap) + ' more entries not rendered, the JSON download has all of them</div>';
+  }
+  const raw = JSON.stringify(payload, null, 2);
+  const rawCap = 30000;
+  h += '<details><summary>Raw JSON' + (raw.length > rawCap ? ' (display truncated at ' + rawCap + ' of ' + raw.length + ' characters, download is complete)' : '') + '</summary>' +
+    '<div class="rawjson">' + esc(raw.length > rawCap ? raw.slice(0, rawCap) + '\n… truncated for display …' : raw) + '</div></details>';
+  wrap.innerHTML = h;
+  wrap.querySelector('[data-dl]').addEventListener('click', () => {
+    downloadJson(filename, payload);
+    log('downloaded ' + filename + ' (exact payload, complete)');
+  });
+  container.appendChild(wrap);
+}
+function setLayoutButtons(disabled) {
+  $('pullHomeBtn').disabled = disabled;
+  $('pullCollectionsBtn').disabled = disabled;
+}
+async function pullHomeLayout() {
+  const idx = S.sel;
+  if (idx == null) return;
+  setLayoutButtons(true);
+  $('homeLayoutResults').innerHTML = '';
+  const probes = [
+    { label: '(omitted)', fileLabel: 'omitted', body: { p_profile_id: idx } },
+    { label: '"tv"', fileLabel: 'tv', body: { p_platform: 'tv', p_profile_id: idx } },
+    { label: '"android_tv"', fileLabel: 'android_tv', body: { p_platform: 'android_tv', p_profile_id: idx } },
+    { label: '"mobile"', fileLabel: 'mobile', body: { p_platform: 'mobile', p_profile_id: idx } },
+    { label: '"android"', fileLabel: 'android', body: { p_platform: 'android', p_profile_id: idx } },
+    { label: '"ios"', fileLabel: 'ios', body: { p_platform: 'ios', p_profile_id: idx } },
+    { label: '"desktop"', fileLabel: 'desktop', body: { p_platform: 'desktop', p_profile_id: idx } },
+    { label: '"web"', fileLabel: 'web', body: { p_platform: 'web', p_profile_id: idx } }
+  ];
+  try {
+    log('home layout: pulling profile ' + idx + ' (read-only), probing p_platform values in order: omitted, tv, android_tv, mobile, android, ios, desktop, web');
+    let hits = 0;
+    for (const probe of probes) {
+      let payload;
+      try {
+        payload = await req('/rest/v1/rpc/sync_pull_home_catalog_settings', { method: 'POST', body: probe.body });
+      } catch (e) {
+        log('home layout probe p_platform=' + probe.label + ': error: ' + e.message);
+        continue;
+      }
+      log('home layout probe p_platform=' + probe.label + ': ok, ' + describePayload(payload));
+      hits++;
+      if (idx !== S.sel) { log('home layout: profile changed during the pull, results discarded'); return; }
+      renderPayload($('homeLayoutResults'),
+        '🏠 Home layout, profile ' + idx + ', p_platform=' + probe.label,
+        payload,
+        'nuvio-home-layout-profile-' + idx + '-platform-' + probe.fileLabel + '.json');
+    }
+    log('home layout: probing done, ' + hits + ' of ' + probes.length + ' platform value(s) returned data');
+  } finally {
+    setLayoutButtons(false);
+  }
+}
+async function pullCollections() {
+  const idx = S.sel;
+  if (idx == null) return;
+  setLayoutButtons(true);
+  $('collectionsResults').innerHTML = '';
+  try {
+    log('collections: pulling profile ' + idx + ' (read-only)');
+    const payload = await req('/rest/v1/rpc/sync_pull_collections', { method: 'POST', body: { p_profile_id: idx } });
+    log('collections: ok, ' + describePayload(payload));
+    if (idx !== S.sel) { log('collections: profile changed during the pull, results discarded'); return; }
+    renderPayload($('collectionsResults'),
+      '🗂 Collections, profile ' + idx,
+      payload,
+      'nuvio-collections-profile-' + idx + '.json');
+  } catch (e) {
+    log('collections: error: ' + e.message);
+  } finally {
+    setLayoutButtons(false);
+  }
+}
+
 /* ---------- Wiring ---------- */
 $('signInBtn').addEventListener('click', signIn);
 $('profilePicker').addEventListener('change', e => { selectProfile(parseInt(e.target.value, 10)).catch(err => log('error: ' + err.message)); });
@@ -985,6 +1154,8 @@ const restoreGate = makeInlineGate('restore', $('restoreConfirmBox'), $('restore
 $('restoreBtn').addEventListener('click', () => { if (restoreData) restoreGate.show(); });
 $('restoreYesBtn').addEventListener('click', () => { restoreGate.hide(); restore($('restoreBtn')); });
 $('restoreNoBtn').addEventListener('click', () => restoreGate.hide());
+$('pullHomeBtn').addEventListener('click', () => pullHomeLayout());
+$('pullCollectionsBtn').addEventListener('click', () => pullCollections());
 </script>
 </body>
 </html>
