@@ -52,7 +52,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets and read-only home layout inspection. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.3.0</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.4.0</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -106,14 +106,33 @@
   </div>
 
   <div class="card">
-    <h2>🏠 Home layout + Collections <span class="dim" style="font-size:13px">(read-only)</span></h2>
-    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Nothing here pushes or changes anything. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log.</div>
+    <h2>🏠 Home layout + Collections</h2>
+    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log. The one write in this card is the guarded collections reorder: it pulls fresh, shows the planned folder order in the Log, asks inline before pushing, verifies by pulling again, and keeps an Undo of the pre-change order.</div>
     <div class="btnrow">
       <button id="pullHomeBtn" class="secondary">⬇️ Pull home layout</button>
       <button id="pullCollectionsBtn" class="secondary">⬇️ Pull collections</button>
     </div>
+    <div class="btnrow">
+      <button id="reorderCollectionsBtn">↕️ Reorder folders: Latest first</button>
+      <button id="undoReorderBtn" class="secondary hidden" disabled>↩️ Undo reorder</button>
+    </div>
+    <div id="reorderConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="reorderConfirmText"></div>
+      <div class="btnrow">
+        <button id="reorderYesBtn">Yes, push reorder</button>
+        <button id="reorderNoBtn" class="secondary">Cancel</button>
+      </div>
+    </div>
+    <div id="undoReorderConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="undoReorderConfirmText"></div>
+      <div class="btnrow">
+        <button id="undoReorderYesBtn" class="danger">Yes, undo reorder</button>
+        <button id="undoReorderNoBtn" class="secondary">Cancel</button>
+      </div>
+    </div>
     <div id="homeLayoutResults"></div>
     <div id="collectionsResults"></div>
+    <div id="reorderResults"></div>
   </div>
 
   <div class="card">
@@ -487,6 +506,11 @@ async function reloadProfile() {
   const idx = S.sel;
   if (idx == null) return;
   disarmAllInline();
+  if (reorderPending) {
+    reorderPending = null;
+    log('reorder: pending plan discarded by profile reload, nothing was pushed');
+  }
+  setLayoutButtons(false);
   try {
     await loadProfileData(idx);
     renderSection('addons');
@@ -970,10 +994,123 @@ async function restore(btn) {
   }
 }
 
-/* ---------- Home layout + Collections (read-only pulls, no writes) ---------- */
+/* ---------- Collections Latest-first reorder logic (pure helpers, no DOM, no network) ---------- */
+function collectionsFromPayload(payload) {
+  if (!Array.isArray(payload) || !payload.length) return null;
+  const row = payload[0];
+  if (!row || typeof row !== 'object' || !Array.isArray(row.collections_json)) return null;
+  return row.collections_json;
+}
+function catalogPairKey(entry) {
+  if (!entry || typeof entry.catalogId !== 'string') return entry;
+  return entry.catalogId.replace(/_(movies|series|movie)$/, '');
+}
+function isLatestPairKey(key) {
+  return typeof key === 'string' && key.toLowerCase().includes('latest');
+}
+function pairedLatestFirstOrder(entries) {
+  if (!Array.isArray(entries)) return entries;
+  const groups = [];
+  const byKey = new Map();
+  entries.forEach(entry => {
+    const key = catalogPairKey(entry);
+    let group = byKey.get(key);
+    if (!group) {
+      group = { key: key, entries: [] };
+      byKey.set(key, group);
+      groups.push(group);
+    }
+    group.entries.push(entry);
+  });
+  const typeRank = entry => entry && entry.type === 'series' ? 0 : (entry && entry.type === 'movie' ? 1 : 2);
+  groups.forEach(group => {
+    group.entries = group.entries
+      .map((entry, index) => ({ entry: entry, index: index }))
+      .sort((a, b) => (typeRank(a.entry) - typeRank(b.entry)) || (a.index - b.index))
+      .map(item => item.entry);
+  });
+  const latestGroups = groups.filter(group => isLatestPairKey(group.key));
+  const otherGroups = groups.filter(group => !isLatestPairKey(group.key));
+  return latestGroups.concat(otherGroups)
+    .reduce((out, group) => out.concat(group.entries), []);
+}
+function folderCatalogIds(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries.map(entry => entry && typeof entry.catalogId === 'string' ? entry.catalogId : '(no catalogId)');
+}
+function reorderCollectionsLatestFirst(collections) {
+  const transformed = JSON.parse(JSON.stringify(collections));
+  const changes = [];
+  let totalFolders = 0;
+  let changedFolders = 0;
+  transformed.forEach(collection => {
+    const folders = collection && Array.isArray(collection.folders) ? collection.folders : [];
+    folders.forEach(folder => {
+      totalFolders++;
+      const before = folderCatalogIds(folder && folder.catalogSources);
+      let changed = false;
+      ['catalogSources', 'sources'].forEach(key => {
+        if (folder && Array.isArray(folder[key])) {
+          const next = pairedLatestFirstOrder(folder[key]);
+          if (next.some((entry, i) => entry !== folder[key][i])) changed = true;
+          folder[key] = next;
+        }
+      });
+      const after = folderCatalogIds(folder && folder.catalogSources);
+      if (changed) changedFolders++;
+      changes.push({
+        collectionTitle: collection && collection.title ? collection.title : '(untitled collection)',
+        folderTitle: folder && folder.title ? folder.title : '(untitled folder)',
+        before: before,
+        after: after,
+        changed: changed
+      });
+    });
+  });
+  return { collections: transformed, totalFolders: totalFolders, changedFolders: changedFolders, changes: changes };
+}
+function verifyCollectionsOrder(actual, expected) {
+  const mismatches = [];
+  let checked = 0;
+  if (!Array.isArray(actual)) {
+    return { checked: 0, mismatches: ['collections_json is not a list'] };
+  }
+  if (actual.length !== expected.length) {
+    mismatches.push('collection count: expected ' + expected.length + ', got ' + actual.length);
+  }
+  expected.forEach((collection, ci) => {
+    const actualCollection = actual[ci];
+    const folders = collection && Array.isArray(collection.folders) ? collection.folders : [];
+    const actualFolders = actualCollection && Array.isArray(actualCollection.folders) ? actualCollection.folders : [];
+    if (actualFolders.length !== folders.length) {
+      mismatches.push((collection && collection.title ? collection.title : '(untitled collection)') +
+        ': folder count expected ' + folders.length + ', got ' + actualFolders.length);
+    }
+    folders.forEach((folder, fi) => {
+      checked++;
+      const expectedIds = folderCatalogIds(folder && folder.catalogSources);
+      const actualIds = folderCatalogIds(actualFolders[fi] && actualFolders[fi].catalogSources);
+      if (JSON.stringify(actualIds) !== JSON.stringify(expectedIds)) {
+        mismatches.push((collection && collection.title ? collection.title : '(untitled collection)') + ' / ' +
+          (folder && folder.title ? folder.title : '(untitled folder)') +
+          ': expected [' + expectedIds.join(', ') + '], got [' + actualIds.join(', ') + ']');
+      }
+    });
+  });
+  return { checked: checked, mismatches: mismatches };
+}
+/* ---------- end Collections Latest-first reorder logic ---------- */
+
+/* ---------- Home layout + Collections (pulls, plus the guarded Latest-first reorder) ---------- */
+let reorderPending = null; // { idx, before, after, totalFolders, changedFolders } awaiting inline confirmation
+let reorderUndo = null;    // { idx, before, after } pre-change order, kept after a successful reorder push
 function resetLayoutCard() {
   $('homeLayoutResults').innerHTML = '';
   $('collectionsResults').innerHTML = '';
+  $('reorderResults').innerHTML = '';
+  reorderPending = null;
+  reorderUndo = null;
+  setLayoutButtons(false);
 }
 function describePayload(payload) {
   if (Array.isArray(payload)) return 'array, ' + payload.length + ' row(s)';
@@ -1060,6 +1197,17 @@ function renderPayload(container, title, payload, filename) {
 function setLayoutButtons(disabled) {
   $('pullHomeBtn').disabled = disabled;
   $('pullCollectionsBtn').disabled = disabled;
+  $('reorderCollectionsBtn').disabled = disabled;
+  const canUndo = !!(reorderUndo && reorderUndo.idx === S.sel);
+  $('undoReorderBtn').classList.toggle('hidden', !canUndo);
+  $('undoReorderBtn').disabled = disabled || !canUndo;
+}
+async function pushCollectionsRpc(idx, collections) {
+  const origin = await ensureOriginId();
+  return await req('/rest/v1/rpc/sync_push_collections', {
+    method: 'POST',
+    body: { p_collections_json: collections, p_origin_client_id: origin, p_profile_id: idx }
+  });
 }
 async function pullHomeLayout() {
   const idx = S.sel;
@@ -1121,6 +1269,172 @@ async function pullCollections() {
   }
 }
 
+
+async function startReorderCollections() {
+  const idx = S.sel;
+  if (idx == null) return;
+  reorderPending = null;
+  setLayoutButtons(true);
+  let gateShown = false;
+  try {
+    log('reorder: pulling collections fresh for profile ' + idx + ' to plan the Latest-first folder reorder');
+    const payload = await req('/rest/v1/rpc/sync_pull_collections', { method: 'POST', body: { p_profile_id: idx } });
+    if (idx !== S.sel) { log('reorder: profile changed during the pull, plan discarded, nothing was pushed'); return; }
+    const collections = collectionsFromPayload(payload);
+    if (!collections) {
+      log('reorder: ABORTED, unexpected collections payload shape: ' + describePayload(payload) +
+        (Array.isArray(payload) && payload[0] && typeof payload[0] === 'object'
+          ? ' (first row keys: ' + Object.keys(payload[0]).join(', ') + ')'
+          : '') +
+        '. Expected an array whose first row has a collections_json list. Nothing was pushed.');
+      return;
+    }
+    const before = deep(collections);
+    const result = reorderCollectionsLatestFirst(collections);
+    result.changes.forEach(c => {
+      log('reorder: ' + c.collectionTitle + ' / ' + c.folderTitle + ': [' + c.before.join(', ') + '] -> [' + c.after.join(', ') + ']');
+    });
+    if (!result.changedFolders) {
+      log('reorder: already Latest-first, nothing to push');
+      return;
+    }
+    reorderPending = {
+      idx: idx,
+      before: before,
+      after: result.collections,
+      totalFolders: result.totalFolders,
+      changedFolders: result.changedFolders
+    };
+    $('reorderConfirmText').innerHTML = '⚠️ Push the Latest-first reorder for profile ' + idx + '?<br><br>' +
+      '<b>' + result.changedFolders + ' of ' + result.totalFolders + ' folder(s)</b> change order. ' +
+      'Only the order of entries inside each folder changes (catalogSources and sources; Latest pairs first, shows before movies within each pair); ' +
+      'no collection, folder, or entry is added or removed. The pre-change order is kept for Undo.';
+    log('reorder: ' + result.changedFolders + ' of ' + result.totalFolders + ' folder(s) would change; waiting for inline confirmation, nothing pushed yet');
+    reorderGate.show();
+    gateShown = true;
+  } catch (e) {
+    log('reorder: error while pulling or planning: ' + e.message + '; nothing was pushed');
+  } finally {
+    if (!gateShown) setLayoutButtons(false);
+  }
+}
+function cancelReorderCollections() {
+  reorderGate.hide();
+  reorderPending = null;
+  log('reorder: cancelled at inline confirmation, nothing was pushed');
+  setLayoutButtons(false);
+}
+async function pushReorderCollections() {
+  const pending = reorderPending;
+  if (!pending) { setLayoutButtons(false); return; }
+  if (pending.idx !== S.sel) {
+    reorderPending = null;
+    log('reorder: profile changed before the push, plan discarded, nothing was pushed');
+    setLayoutButtons(false);
+    return;
+  }
+  setLayoutButtons(true);
+  let phase = 'push';
+  try {
+    log('reorder: pushing Latest-first collections for profile ' + pending.idx + ' (' + pending.changedFolders + ' folder(s) changed)…');
+    await pushCollectionsRpc(pending.idx, pending.after);
+    reorderUndo = { idx: pending.idx, before: pending.before, after: pending.after };
+    reorderPending = null;
+    phase = 'verify';
+    log('reorder: push accepted, pulling collections again to verify');
+    const payload = await req('/rest/v1/rpc/sync_pull_collections', { method: 'POST', body: { p_profile_id: pending.idx } });
+    if (pending.idx !== S.sel) {
+      log('reorder: profile changed after the push, verification display discarded; the push itself already happened');
+      return;
+    }
+    const actual = collectionsFromPayload(payload);
+    if (!actual) {
+      log('reorder: verify ❌ unexpected collections payload shape after push: ' + describePayload(payload) + '. Undo reorder is available.');
+    } else {
+      const v = verifyCollectionsOrder(actual, pending.after);
+      if (v.mismatches.length) {
+        log('reorder: verify ❌ checked ' + v.checked + ' folder(s); mismatches: ' + v.mismatches.join(' | ') + '. Undo reorder is available.');
+      } else {
+        log('reorder: verify ✅ checked ' + v.checked + ' folder(s), every folder is in the intended Latest-first order. Undo reorder is available.');
+      }
+    }
+    $('reorderResults').innerHTML = '';
+    renderPayload($('reorderResults'),
+      '🗂 Collections after reorder, profile ' + pending.idx,
+      payload,
+      'nuvio-collections-after-reorder-profile-' + pending.idx + '.json');
+  } catch (e) {
+    if (phase === 'push') {
+      reorderPending = null;
+      log('reorder: push FAILED: ' + e.message + '; stopped, no retry and no payload variant was tried');
+    } else {
+      log('reorder: push was accepted, but the verify pull failed: ' + e.message + '. Undo reorder is available.');
+    }
+  } finally {
+    setLayoutButtons(false);
+  }
+}
+function startUndoReorder() {
+  if (!reorderUndo || reorderUndo.idx !== S.sel) return;
+  $('undoReorderConfirmText').innerHTML = '⚠️ Undo the Latest-first reorder for profile ' + reorderUndo.idx + '?<br><br>' +
+    'This pushes the exact pre-change collections order back, then pulls and verifies the original folder order is restored.';
+  setLayoutButtons(true);
+  undoReorderGate.show();
+  log('reorder undo: waiting for inline confirmation, nothing pushed yet');
+}
+function cancelUndoReorder() {
+  undoReorderGate.hide();
+  log('reorder undo: cancelled at inline confirmation, nothing was pushed');
+  setLayoutButtons(false);
+}
+async function undoReorderCollections() {
+  const undo = reorderUndo;
+  if (!undo) { setLayoutButtons(false); return; }
+  if (undo.idx !== S.sel) {
+    log('reorder undo: profile changed before the push, nothing was pushed');
+    setLayoutButtons(false);
+    return;
+  }
+  setLayoutButtons(true);
+  let phase = 'push';
+  try {
+    log('reorder undo: pushing the pre-change collections order back for profile ' + undo.idx + '…');
+    await pushCollectionsRpc(undo.idx, undo.before);
+    phase = 'verify';
+    log('reorder undo: push accepted, pulling collections again to verify');
+    const payload = await req('/rest/v1/rpc/sync_pull_collections', { method: 'POST', body: { p_profile_id: undo.idx } });
+    if (undo.idx !== S.sel) {
+      log('reorder undo: profile changed after the push, verification display discarded; the push itself already happened');
+      return;
+    }
+    const actual = collectionsFromPayload(payload);
+    if (!actual) {
+      log('reorder undo: verify ❌ unexpected collections payload shape after push: ' + describePayload(payload) + '. Undo reorder stays available.');
+    } else {
+      const v = verifyCollectionsOrder(actual, undo.before);
+      if (v.mismatches.length) {
+        log('reorder undo: verify ❌ checked ' + v.checked + ' folder(s); mismatches: ' + v.mismatches.join(' | ') + '. Undo reorder stays available.');
+      } else {
+        log('reorder undo: verify ✅ checked ' + v.checked + ' folder(s), the original folder order is restored');
+        if (reorderUndo === undo) reorderUndo = null;
+      }
+    }
+    $('reorderResults').innerHTML = '';
+    renderPayload($('reorderResults'),
+      '🗂 Collections after undo, profile ' + undo.idx,
+      payload,
+      'nuvio-collections-after-undo-profile-' + undo.idx + '.json');
+  } catch (e) {
+    if (phase === 'push') {
+      log('reorder undo: push FAILED: ' + e.message + '; stopped, no retry and no payload variant was tried. Undo reorder stays available.');
+    } else {
+      log('reorder undo: push was accepted, but the verify pull failed: ' + e.message + '. Undo reorder stays available.');
+    }
+  } finally {
+    setLayoutButtons(false);
+  }
+}
+
 /* ---------- Wiring ---------- */
 $('signInBtn').addEventListener('click', signIn);
 $('profilePicker').addEventListener('change', e => { selectProfile(parseInt(e.target.value, 10)).catch(err => log('error: ' + err.message)); });
@@ -1156,6 +1470,14 @@ $('restoreYesBtn').addEventListener('click', () => { restoreGate.hide(); restore
 $('restoreNoBtn').addEventListener('click', () => restoreGate.hide());
 $('pullHomeBtn').addEventListener('click', () => pullHomeLayout());
 $('pullCollectionsBtn').addEventListener('click', () => pullCollections());
+const reorderGate = makeInlineGate('reorderCollections', $('reorderConfirmBox'), $('reorderCollectionsBtn'));
+$('reorderCollectionsBtn').addEventListener('click', () => startReorderCollections());
+$('reorderYesBtn').addEventListener('click', () => { reorderGate.hide(); pushReorderCollections(); });
+$('reorderNoBtn').addEventListener('click', cancelReorderCollections);
+const undoReorderGate = makeInlineGate('undoReorder', $('undoReorderConfirmBox'), $('undoReorderBtn'));
+$('undoReorderBtn').addEventListener('click', startUndoReorder);
+$('undoReorderYesBtn').addEventListener('click', () => { undoReorderGate.hide(); undoReorderCollections(); });
+$('undoReorderNoBtn').addEventListener('click', cancelUndoReorder);
 </script>
 </body>
 </html>
