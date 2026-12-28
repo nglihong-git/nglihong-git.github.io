@@ -52,7 +52,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.5.0</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.6.0</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -197,7 +197,7 @@
 </div>
 
 <div class="card" id="stremioCard">
-  <h2>🟣 Stremio addons</h2>
+  <h2>🟣 Stremio account</h2>
   <div class="dim" style="font-size:14px">Separate Stremio login. Password goes straight to api.strem.io, never stored, authKey only in tab memory. Descriptor limit: manifest must stay under about 8KB, roughly 120 catalogs max, or Stremio returns Max descriptor size reached and nothing syncs.</div>
   <label for="stEmail">Stremio email</label>
   <input id="stEmail" type="email" autocomplete="username" placeholder="you@example.com">
@@ -216,6 +216,18 @@
       <button id="stBackupBtn" class="secondary">⬇️ Backup JSON</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits local until push. Push sends complete addon collection, then pulls back and verifies count and order. If any manifest is 8KB or larger, push is blocked with a warning, trim its catalogs first.</div>
+    <h3>🪞 Mirror Nuvio addons to Stremio</h3>
+    <div class="dim" style="font-size:14px">One tap: takes the selected Nuvio profile addon list in order, fetches each manifest, skips any over the 8KB descriptor limit with a warning, replaces the Stremio collection, then pulls back and verifies. Sign in to Nuvio above and load a profile first. Undo restores the previous Stremio list.</div>
+    <div class="btnrow"><button id="stMirrorBtn">🪞 Mirror Nuvio addons to Stremio</button></div>
+    <h3>📚 Library &amp; watch history</h3>
+    <div class="btnrow">
+      <button id="stLibraryBtn" class="secondary">📚 Load library + history</button>
+      <button id="stLibBackupBtn" class="secondary" disabled>⬇️ Backup library JSON</button>
+    </div>
+    <div id="stLibSummary" style="margin-top:8px"></div>
+    <div id="stLibRows" style="margin-top:8px;font-size:14px"></div>
+    <h3>⚙️ Account settings</h3>
+    <div id="stSettings" style="font-size:14px"></div>
   </div>
 </div>
 
@@ -1523,7 +1535,7 @@ $('stSignInBtn').onclick=async()=>{
   try{
     $('stMsg').textContent='Signing in…';
     const r=await stApi('login',{email:$('stEmail').value.trim(),password:$('stPassword').value});
-    $('stPassword').value=''; stAuth=r.authKey;
+    $('stPassword').value=''; stAuth=r.authKey; stUser=r.user||null; stSettingsRender();
     const c=await stApi('addonCollectionGet',{update:true,addFromURL:[]});
     stAddons=c.addons||[]; stOriginal=deep(stAddons);
     $('stArea').classList.remove('hidden'); stRender();
@@ -1559,6 +1571,61 @@ $('stUndoBtn').onclick=async()=>{
 $('stBackupBtn').onclick=()=>{
   const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),addons:stAddons},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stremio-addons-backup.json';a.click();
+};
+
+// Stremio library, history, settings, mirror
+let stUser=null, stLibrary=[];
+function stLibRender(){
+  const lib=stLibrary.filter(i=>!i.removed&&!i.temp);
+  const hist=stLibrary.filter(i=>i.state&&(i.state.timeWatched>0||i.state.overallTimeWatched>0||i.state.watched));
+  const cont=stLibrary.filter(i=>!i.removed&&i.state&&i.state.timeOffset>0&&i.state.duration>0&&i.state.timeOffset<i.state.duration);
+  $('stLibSummary').innerHTML='<b>'+stLibrary.length+'</b> library items, <b>'+lib.length+'</b> in library, <b>'+hist.length+'</b> with watch history, <b>'+cont.length+'</b> continue watching';
+  const rows=[...stLibrary].sort((a,b)=>String(b._mtime||'').localeCompare(String(a._mtime||''))).slice(0,100);
+  $('stLibRows').innerHTML=rows.map(i=>{
+    const st=i.state||{}; const pct=st.duration?Math.round(100*st.timeOffset/st.duration):0;
+    return '<div style="margin:4px 0">'+(i.temp?'🕘':i.removed?'🗑️':'📚')+' <b>'+esc(i.name||i._id)+'</b> <span class="dim">'+esc(i.type||'')+(st.video_id?' · '+esc(st.video_id):'')+(pct?' · '+pct+'%':'')+(st.watched?' · watched':'')+' · '+esc(String(i._mtime||'').slice(0,10))+'</span></div>';
+  }).join('')||'<div class="dim">Empty library</div>';
+}
+$('stLibraryBtn').onclick=async()=>{
+  try{
+    $('stMsg').textContent='Loading library…';
+    const items=await stApi('datastoreGet',{collection:'libraryItem',ids:[],all:true});
+    stLibrary=Array.isArray(items)?items:[];
+    $('stLibBackupBtn').disabled=false; stLibRender();
+    $('stMsg').textContent='Library loaded, '+stLibrary.length+' items.';
+  }catch(e){$('stMsg').textContent='Library error: '+e.message;}
+};
+$('stLibBackupBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),library:stLibrary},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stremio-library-backup.json';a.click();
+};
+function stSettingsRender(){
+  if(!stUser){$('stSettings').innerHTML='<span class="dim">Sign in to see account settings.</span>';return;}
+  const rows=Object.entries(stUser).filter(([k,v])=>v===null||['string','number','boolean'].includes(typeof v));
+  $('stSettings').innerHTML=rows.map(([k,v])=>'<div style="margin:3px 0"><b>'+esc(k)+'</b>: '+esc(v)+'</div>').join('')||'<span class="dim">No scalar settings returned.</span>';
+}
+$('stMirrorBtn').onclick=async()=>{
+  try{
+    if(S.sel===null||!S.work[S.sel]){$('stMsg').textContent='⚠️ Sign in to Nuvio above and load a profile first.';return;}
+    const src=S.work[S.sel].addons.filter(a=>a.enabled!==false);
+    $('stMsg').textContent='Mirroring '+src.length+' Nuvio addons, fetching manifests…';
+    const out=[], skipped=[];
+    for(const a of src){
+      let u=a.url||''; if(!u.endsWith('/manifest.json'))u+='/manifest.json';
+      try{
+        const m=await (await fetch(u)).json();
+        const sz=new Blob([JSON.stringify(m)]).size;
+        if(sz>=8192){skipped.push((m.name||a.name||u)+' ('+(sz/1024).toFixed(1)+'KB over 8KB)');continue;}
+        out.push({transportUrl:u,manifest:m,flags:{official:false,protected:false}});
+      }catch(e){skipped.push((a.name||u)+' (manifest fetch failed)');}
+    }
+    stUndo=deep(stOriginal); $('stUndoBtn').disabled=false;
+    await stApi('addonCollectionSet',{addons:out});
+    const c=await stApi('addonCollectionGet',{update:true,addFromURL:[]});
+    stAddons=c.addons||[]; stOriginal=deep(stAddons); stRender();
+    const ok=stAddons.length===out.length&&stAddons.every((a,i)=>a.transportUrl===out[i].transportUrl);
+    $('stMsg').textContent=(ok?'🪞 Mirror done and verified, ':'⚠️ Mirror pushed but verify mismatch, ')+stAddons.length+' addons in Nuvio order.'+(skipped.length?' Skipped: '+skipped.join(', '):'');
+  }catch(e){$('stMsg').textContent='Mirror error: '+e.message;}
 };
 
 </script>
