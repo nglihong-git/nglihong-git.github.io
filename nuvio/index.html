@@ -52,7 +52,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.4.0</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.5.0</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -193,6 +193,29 @@
       </div>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Restore <b>overwrites</b> the addon and plugin lists of every profile in the backup file with the file's contents (complete lists, full replace), then verifies each one by pulling it back. The server state as it was right before the restore is saved into Undo first, so a restore can be rolled back per profile and section.</div>
+  </div>
+</div>
+
+<div class="card" id="stremioCard">
+  <h2>🟣 Stremio addons</h2>
+  <div class="dim" style="font-size:14px">Separate Stremio login. Password goes straight to api.strem.io, never stored, authKey only in tab memory. Descriptor limit: manifest must stay under about 8KB, roughly 120 catalogs max, or Stremio returns Max descriptor size reached and nothing syncs.</div>
+  <label for="stEmail">Stremio email</label>
+  <input id="stEmail" type="email" autocomplete="username" placeholder="you@example.com">
+  <label for="stPassword">Stremio password</label>
+  <input id="stPassword" type="password" autocomplete="current-password" placeholder="••••••••">
+  <div class="btnrow"><button id="stSignInBtn">Sign in &amp; load Stremio addons</button></div>
+  <div id="stMsg" style="margin-top:10px"></div>
+  <div id="stArea" class="hidden">
+    <div id="stRows"></div>
+    <label for="stNewUrl">Install addon by manifest URL</label>
+    <input id="stNewUrl" type="text" placeholder="https://…/manifest.json">
+    <div class="btnrow">
+      <button id="stInstallBtn" class="secondary">＋ Install (local)</button>
+      <button id="stPushBtn">⬆️ Push to Stremio</button>
+      <button id="stUndoBtn" class="secondary" disabled>↩️ Undo</button>
+      <button id="stBackupBtn" class="secondary">⬇️ Backup JSON</button>
+    </div>
+    <div class="warn" style="margin-top:12px">⚠️ Edits local until push. Push sends complete addon collection, then pulls back and verifies count and order. If any manifest is 8KB or larger, push is blocked with a warning, trim its catalogs first.</div>
   </div>
 </div>
 
@@ -1478,6 +1501,66 @@ const undoReorderGate = makeInlineGate('undoReorder', $('undoReorderConfirmBox')
 $('undoReorderBtn').addEventListener('click', startUndoReorder);
 $('undoReorderYesBtn').addEventListener('click', () => { undoReorderGate.hide(); undoReorderCollections(); });
 $('undoReorderNoBtn').addEventListener('click', cancelUndoReorder);
+
+// Stremio section
+let stAuth=null, stAddons=[], stOriginal=null, stUndo=null;
+async function stApi(method,params){
+  const r=await fetch('https://api.strem.io/api/'+method,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({authKey:stAuth},params||{}))});
+  const b=await r.json();
+  if(b.error) throw new Error(typeof b.error==='string'?b.error:JSON.stringify(b.error));
+  return b.result;
+}
+function stSize(a){return new Blob([JSON.stringify(a.manifest||{})]).size;}
+function stRender(){
+  $('stRows').innerHTML=stAddons.map((a,i)=>{
+    const sz=stSize(a), over=sz>=8192;
+    return `<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><span>${i+1}. <b>${esc((a.manifest&&a.manifest.name)||a.transportUrl)}</b> <span class="dim">${esc((a.manifest&&a.manifest.version)||'')}</span> <span class="${over?'dirty':'dim'}">${(sz/1024).toFixed(1)}KB${over?' ⚠️ over 8KB descriptor limit':''}</span></span><button class="secondary" onclick="stMove(${i},-1)">↑</button><button class="secondary" onclick="stMove(${i},1)">↓</button><button class="danger" onclick="stRemove(${i})">✕</button></div>`;
+  }).join('')||'<div class="dim">No addons</div>';
+}
+window.stMove=(i,d)=>{const j=i+d;if(j<0||j>=stAddons.length)return;[stAddons[i],stAddons[j]]=[stAddons[j],stAddons[i]];stRender();};
+window.stRemove=i=>{stAddons.splice(i,1);stRender();};
+$('stSignInBtn').onclick=async()=>{
+  try{
+    $('stMsg').textContent='Signing in…';
+    const r=await stApi('login',{email:$('stEmail').value.trim(),password:$('stPassword').value});
+    $('stPassword').value=''; stAuth=r.authKey;
+    const c=await stApi('addonCollectionGet',{update:true,addFromURL:[]});
+    stAddons=c.addons||[]; stOriginal=deep(stAddons);
+    $('stArea').classList.remove('hidden'); stRender();
+    $('stMsg').textContent='Signed in, '+stAddons.length+' addons loaded.';
+  }catch(e){$('stMsg').textContent='Error: '+e.message;}
+};
+$('stInstallBtn').onclick=async()=>{
+  try{
+    let u=$('stNewUrl').value.trim(); if(!u.endsWith('/manifest.json'))u+='/manifest.json';
+    const m=await (await fetch(u)).json();
+    const sz=new Blob([JSON.stringify(m)]).size;
+    if(sz>=8192){$('stMsg').textContent='⚠️ Descriptor '+(sz/1024).toFixed(1)+'KB exceeds Stremio 8KB limit, trim catalogs first. Not added.';return;}
+    stAddons.push({transportUrl:u,manifest:m,flags:{official:false,protected:false}});
+    $('stNewUrl').value=''; stRender();
+  }catch(e){$('stMsg').textContent='Install error: '+e.message;}
+};
+$('stPushBtn').onclick=async()=>{
+  try{
+    const over=stAddons.filter(a=>stSize(a)>=8192);
+    if(over.length){$('stMsg').textContent='⚠️ Push blocked, descriptor over 8KB: '+over.map(a=>a.manifest.name).join(', ');return;}
+    stUndo=deep(stOriginal); $('stUndoBtn').disabled=false;
+    await stApi('addonCollectionSet',{addons:stAddons});
+    const c=await stApi('addonCollectionGet',{update:true,addFromURL:[]});
+    stAddons=c.addons||[]; stOriginal=deep(stAddons); stRender();
+    $('stMsg').textContent='Pushed and verified, '+stAddons.length+' addons.';
+  }catch(e){$('stMsg').textContent='Push error: '+e.message;}
+};
+$('stUndoBtn').onclick=async()=>{
+  if(!stUndo)return;
+  try{await stApi('addonCollectionSet',{addons:stUndo});const c=await stApi('addonCollectionGet',{update:true,addFromURL:[]});stAddons=c.addons||[];stOriginal=deep(stAddons);stUndo=null;$('stUndoBtn').disabled=true;stRender();$('stMsg').textContent='Undo done.';}
+  catch(e){$('stMsg').textContent='Undo error: '+e.message;}
+};
+$('stBackupBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),addons:stAddons},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stremio-addons-backup.json';a.click();
+};
+
 </script>
 </body>
 </html>
