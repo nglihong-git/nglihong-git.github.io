@@ -57,7 +57,7 @@ identical to the public key registered with the NG Hub application.
 ## Latest refresh
 
 - **2026-12-30**: Whole repo refresh. Agent Operator **v1.1.0** and Tesla Automation guide **v1.1.0** updated with the MCP relationship rule, nightly delta commits, 25-skill library, connector bridge tiers, platform request digest, persisted space UI state, and trunk guard plus seasonal charge limits. Nuvio **v2.14.0** verified current. Tesla key, callback, and `.nojekyll` untouched.
-- **2026-12-30**: Front door refresh. Nuvio Account Manager at **v2.14.0** (generic collection cover editor, exact shared home reorder, production generic only). Skills Library space live: all custom skills viewable, editable, exportable, shareable SKILL.md links, one canonical place, no mirrors. Nightly VCS delta commit skill v1.1.0 refreshes this README and front page daily or on delta changes. MCP relationship rule: organized, knowledge recorded, keep improving, never repeat same mistakes, never waste each other's time or resources.
+- **2026-12-30**: Front door refresh. Nuvio Account Manager at **v2.14.0** (generic collection cover editor, exact shared home reorder, production generic only). Skills Library space live and all 25 skills published anonymized in `skills/<skill>/SKILL.md` with CHANGELOG.md: viewable, editable, exportable, shareable SKILL.md links, one canonical place, no mirrors, secret and personal scan clean. Nightly VCS delta commit skill v1.1.0 refreshes this README and front page daily or on delta changes. MCP relationship rule: organized, knowledge recorded, keep improving, never repeat same mistakes, never waste each other's time or resources.
 
 ## Changelog
 
