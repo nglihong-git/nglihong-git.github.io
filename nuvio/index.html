@@ -76,11 +76,11 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.11.0</span></div>
+<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.12.0</span></div>
 <section class="summary" id="top" aria-label="Summary"><div class="summaryGrid">
 <div><b id="summaryProfile">Not signed in</b><span>Profile</span></div>
 <div><b id="summaryAddons">0 addons</b><span>Nuvio addons</span></div>
-<div><b>Thai + Vietnamese</b><span>World Latest 12</span></div>
+<div><b>Addons + Backup</b><span>Copy, edit, restore</span></div>
 </div><nav class="jump" aria-label="Jump to">
 <a href="#loginCard">Sign in</a><a href="#profilesCard">Profiles</a><a href="#homeCard">Home</a><a href="#addonsCard">Addons</a><a href="#pluginsCard">Plugins</a><a href="#cloneCard">Clone</a><a href="#backupCard">Backup</a><a href="#stremioCard">Stremio</a><a href="#arcCard">ArcTV</a><a href="#logCard">Log</a>
 </nav></section>
@@ -139,7 +139,7 @@
 
   <div class="card" id="homeCard">
     <h2>🏠 Home layout + Collections</h2>
-    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log. Writes in this card are guarded: Latest-first collections reorder, and World collections redo plus 8 Latest home rows. Each pulls fresh, shows the plan in the Log, asks inline before pushing, verifies by pulling again, and keeps Undo.</div>
+    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log. Reusable writes here stay generic: pull home layout, pull collections, and Latest-first folder reorder. Account-specific one-time maintenance lives in collapsed Advanced maintenance below, not in the public main UI.</div>
     <div class="btnrow">
       <button id="pullHomeBtn" class="secondary">⬇️ Pull home layout</button>
       <button id="pullCollectionsBtn" class="secondary">⬇️ Pull collections</button>
@@ -154,45 +154,6 @@
         <button id="reorderYesBtn">Yes, push reorder</button>
         <button id="reorderNoBtn" class="secondary">Cancel</button>
       </div>
-    </div>
-    <div class="btnrow">
-      <button id="worldRedoBtn">🌍 Apply World redo + 8 home rows</button>
-      <button id="undoWorldRedoBtn" class="secondary hidden" disabled>↩️ Undo World redo</button>
-    </div>
-    <div id="worldRedoConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="worldRedoConfirmText"></div>
-      <div class="btnrow"><button id="worldRedoYesBtn">Yes, push collections + home</button><button id="worldRedoNoBtn" class="secondary">Cancel</button></div>
-    </div>
-    <div id="undoWorldRedoConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="undoWorldRedoConfirmText"></div>
-      <div class="btnrow"><button id="undoWorldRedoYesBtn" class="danger">Yes, undo World redo</button><button id="undoWorldRedoNoBtn" class="secondary">Cancel</button></div>
-    </div>
-    <div class="btnrow">
-      <button id="sharedLatestBtn">🏠 Fix shared home: World + Latest 8</button>
-      <button id="undoSharedLatestBtn" class="secondary hidden" disabled>↩️ Undo shared home fix</button>
-    </div>
-    <div id="sharedLatestConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="sharedLatestConfirmText"></div>
-      <div class="btnrow"><button id="sharedLatestYesBtn">Yes, push shared home</button><button id="sharedLatestNoBtn" class="secondary">Cancel</button></div>
-    </div>
-    <div id="undoSharedLatestConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="undoSharedLatestConfirmText"></div>
-      <div class="btnrow"><button id="undoSharedLatestYesBtn" class="danger">Yes, undo shared home</button><button id="undoSharedLatestNoBtn" class="secondary">Cancel</button></div>
-    </div>
-    <label for="aioConfigPassword">AIOMetadata config password (Thai/Vietnamese only, never logged or stored)</label>
-    <input id="aioConfigPassword" type="password" autocomplete="off" placeholder="••••••••">
-    <div class="btnrow">
-      <button id="thaiVietBtn">🌏 Add Thai + Vietnamese: AIOMetadata + World + Latest 4</button>
-      <button id="undoThaiVietBtn" class="secondary hidden" disabled>↩️ Undo Thai/Vietnamese</button>
-    </div>
-    <details class="helper"><summary>Thai/Vietnamese details</summary><div class="helperBody">Adds 12 AIOMetadata TMDB Discover catalogs (original language th/vi: Latest, Popular, Top Rated, Shows + Movies, showInHome off so Home does not flood), World folders Thai and Vietnamese with 6 sources each after Spanish / Dominican, and Latest Thai/Vietnamese Shows+Movies home rows below Latest Spanish / Dominican. Fresh backup downloads first (contains AIOMetadata config, keep private), plan shows in Log, inline confirm, manifest and catalog metas verified nonempty before collections/home push, verify pull after, Undo restores AIOMetadata config plus collections plus shared home exact. Caveat: discover metas start as tmdb ids, AIOMetadata maps many to tt ids, titles with no tt mapping may not get Torrentio/Comet streams.</div></details>
-    <div id="thaiVietConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="thaiVietConfirmText"></div>
-      <div class="btnrow"><button id="thaiVietYesBtn">Yes, push Thai + Vietnamese</button><button id="thaiVietNoBtn" class="secondary">Cancel</button></div>
-    </div>
-    <div id="undoThaiVietConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="undoThaiVietConfirmText"></div>
-      <div class="btnrow"><button id="undoThaiVietYesBtn" class="danger">Yes, undo Thai/Vietnamese</button><button id="undoThaiVietNoBtn" class="secondary">Cancel</button></div>
     </div>
     <div id="undoReorderConfirmBox" class="hidden" style="margin-top:12px">
       <div class="warn" id="undoReorderConfirmText"></div>
@@ -224,15 +185,6 @@
       <button id="undoAddonsBtn" class="secondary" disabled>↩️ Undo addons</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits are <b>local</b> until you push. Push re-saves this profile's <b>complete</b> addon list (full replace on the server), then pulls it back and verifies the count. Before pushing, the page re-checks the server: if the list changed since you loaded it, the push aborts instead of overwriting.</div>
-    <div class="btnrow">
-      <button id="penguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
-      <button id="undoPenguBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
-    </div>
-    <div class="dim" style="font-size:14px">First on pengu.uk signed in: Copy Addon URL. Then click the button here, browser asks clipboard permission once. The personal URL is never shown in the Log, only its host and length, plus manifest name, catalog count, and for each test stream its name, title, behaviorHints, and stream URL host. Full stream URLs are never shown. It replaces PenguPlay in place, order of every other addon preserved, backup downloaded first, verify pull after. If clipboard read is denied, paste the URL into New addon URL above and click the button again, it reads that field instead.</div>
-    <div id="penguConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="penguConfirmText"></div>
-      <div class="btnrow"><button id="penguYesBtn">Yes, replace PenguPlay in place</button><button id="penguNoBtn" class="secondary">Cancel</button></div>
-    </div>
   </div>
 
   <div class="card" id="pluginsCard">
@@ -303,15 +255,6 @@
       <button id="stBackupBtn" class="secondary">⬇️ Backup JSON</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits local until push. Push sends complete addon collection, then pulls back and verifies count and order. If any manifest is 8KB or larger, push is blocked with a warning, trim its catalogs first.</div>
-    <div class="btnrow">
-      <button id="stPenguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
-      <button id="stPenguUndoBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
-    </div>
-    <div class="dim" style="font-size:14px">Same PenguPlay flow as Nuvio: Copy Addon URL on pengu.uk signed in, then click here. Personal URL stays hidden in the Log, only host, length, manifest, catalog count, and safe stream test details show. It fresh-pulls Stremio, replaces PenguPlay in place at its current position, preserves every other addon and order, downloads a backup first, checks the 8KB descriptor limit, pushes the complete collection, then verify-pulls. If clipboard read is denied, paste the URL into Install addon by manifest URL above and click again.</div>
-    <div id="stPenguConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="stPenguConfirmText"></div>
-      <div class="btnrow"><button id="stPenguYesBtn">Yes, replace PenguPlay in place</button><button id="stPenguNoBtn" class="secondary">Cancel</button></div>
-    </div>
     <h3>🪞 Mirror Nuvio addons to Stremio</h3>
     <div class="dim" style="font-size:14px">One tap: takes the selected Nuvio profile addon list in order, fetches each manifest, skips any over the 8KB descriptor limit with a warning, replaces the Stremio collection, then pulls back and verifies. Sign in to Nuvio above and load a profile first. Undo restores the previous Stremio list.</div>
     <div class="btnrow"><button id="stMirrorBtn">🪞 Mirror Nuvio addons to Stremio</button></div>
@@ -330,7 +273,7 @@
 <div id="viewArc" class="hidden">
 <div class="card" id="arcCard">
   <h2>🌈 ArcTV account</h2>
-  <div class="dim" style="font-size:14px">Separate ArcTV login, same account as web.arctv.org and the Fire TV app. Password never stored, token only in tab memory. Direct backend route is preset below. Verified Dec 29, 2026: direct backend health is OK, but its CORS preflight returns no Access-Control-Allow-Origin for this page, and web.arctv.org/api has the same cross-site block plus CSRF guard. This tab attempts the direct backend and reports the exact failure plainly. If CORS blocks it, exact fallback: web.arctv.org Addons remove old PenguPlay, install the personal PenguPlay URL there, then use the Arc bridge reorder after auth upload to restore order, or run the local Arc bridge route. Browser push from this page cannot bypass CORS.</div>
+  <div class="dim" style="font-size:14px">Separate ArcTV login. Password never stored, token only in tab memory. Direct backend route is preset below. If the backend CORS policy blocks this page, sign-in or pull fails plainly and browser push cannot bypass it; use the ArcTV web app for addon edits in that case.</div>
   <label for="arcBase">Arc API base URL</label>
   <input id="arcBase" type="text" value="https://mangotv-live-tv.onrender.com">
   <label for="arcEmail">ArcTV email</label>
@@ -350,15 +293,6 @@
       <button id="arcBackupBtn" class="secondary">⬇️ Backup JSON</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits local until push. Push upserts every addon with its sort order, deletes removed ones, then pulls back and verifies count and order. Undo restores previous list.</div>
-    <div class="btnrow">
-      <button id="arcPenguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
-      <button id="arcPenguUndoBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
-    </div>
-    <div class="dim" style="font-size:14px">Same PenguPlay flow when direct backend CORS allows it: Copy Addon URL on pengu.uk signed in, sign in here with the direct backend base, then click. Personal URL stays hidden in the Log. It fresh-pulls ArcTV, replaces PenguPlay in place at its current sort position, preserves every other addon and order, downloads a backup first, upserts with sortOrder, deletes the old PenguPlay URL, then verify-pulls. If clipboard read is denied, paste the URL into Install addon by manifest URL above and click again. If sign-in or pull fails with Failed to fetch, that is the verified CORS block, use the exact fallback in the ArcTV note above.</div>
-    <div id="arcPenguConfirmBox" class="hidden" style="margin-top:12px">
-      <div class="warn" id="arcPenguConfirmText"></div>
-      <div class="btnrow"><button id="arcPenguYesBtn">Yes, replace PenguPlay in place</button><button id="arcPenguNoBtn" class="secondary">Cancel</button></div>
-    </div>
     <h3>🪞 Mirror Nuvio addons to ArcTV</h3>
     <div class="dim" style="font-size:14px">One tap: selected Nuvio profile addons in order replace ArcTV list, verified by pull-back. Sign in to Nuvio tab first.</div>
     <div class="btnrow"><button id="arcMirrorBtn">🪞 Mirror Nuvio addons to ArcTV</button></div>
@@ -372,6 +306,76 @@
 </div>
 </div>
 
+<div class="card" id="advancedCard"><details id="advancedMaintenance"><summary><b>🛠️ Advanced maintenance</b> <span class="dim">one-time operations, collapsed by default</span></summary>
+<div class="helperBody"><p class="dim">Config-driven runner for account-specific, one-time fixes. These are not public main-UI features. Choose an operation, run it, then use its inline confirm and Undo controls in the operation panel below. Existing backup, fresh-pull, verify, and Undo safety is preserved.</p>
+<label for="maintenanceOperation">Maintenance operation</label><select id="maintenanceOperation"></select>
+<div class="btnrow"><button id="runMaintenanceBtn" class="secondary">▶️ Run selected operation</button></div>
+<div id="maintenancePanels"><section id="maintenance-world-redo" class="maintenancePanel"><h3>World collections redo + home rows</h3><div class="btnrow">
+      <button id="worldRedoBtn">🌍 Apply World redo + 8 home rows</button>
+      <button id="undoWorldRedoBtn" class="secondary hidden" disabled>↩️ Undo World redo</button>
+    </div>
+    <div id="worldRedoConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="worldRedoConfirmText"></div>
+      <div class="btnrow"><button id="worldRedoYesBtn">Yes, push collections + home</button><button id="worldRedoNoBtn" class="secondary">Cancel</button></div>
+    </div>
+    <div id="undoWorldRedoConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="undoWorldRedoConfirmText"></div>
+      <div class="btnrow"><button id="undoWorldRedoYesBtn" class="danger">Yes, undo World redo</button><button id="undoWorldRedoNoBtn" class="secondary">Cancel</button></div>
+    </div></section>
+<section id="maintenance-shared-home" class="maintenancePanel hidden"><h3>Shared home Latest rows fix</h3><div class="btnrow">
+      <button id="sharedLatestBtn">🏠 Fix shared home: World + Latest 8</button>
+      <button id="undoSharedLatestBtn" class="secondary hidden" disabled>↩️ Undo shared home fix</button>
+    </div>
+    <div id="sharedLatestConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="sharedLatestConfirmText"></div>
+      <div class="btnrow"><button id="sharedLatestYesBtn">Yes, push shared home</button><button id="sharedLatestNoBtn" class="secondary">Cancel</button></div>
+    </div>
+    <div id="undoSharedLatestConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="undoSharedLatestConfirmText"></div>
+      <div class="btnrow"><button id="undoSharedLatestYesBtn" class="danger">Yes, undo shared home</button><button id="undoSharedLatestNoBtn" class="secondary">Cancel</button></div>
+    </div></section>
+<section id="maintenance-thai-vietnamese" class="maintenancePanel hidden"><h3>Thai + Vietnamese catalogs</h3><label for="aioConfigPassword">AIOMetadata config password (Thai/Vietnamese only, never logged or stored)</label>
+    <input id="aioConfigPassword" type="password" autocomplete="off" placeholder="••••••••">
+    <div class="btnrow">
+      <button id="thaiVietBtn">🌏 Add Thai + Vietnamese: AIOMetadata + World + Latest 4</button>
+      <button id="undoThaiVietBtn" class="secondary hidden" disabled>↩️ Undo Thai/Vietnamese</button>
+    </div>
+    <details class="helper"><summary>Thai/Vietnamese details</summary><div class="helperBody">Adds 12 AIOMetadata TMDB Discover catalogs (original language th/vi: Latest, Popular, Top Rated, Shows + Movies, showInHome off so Home does not flood), World folders Thai and Vietnamese with 6 sources each after Spanish / Dominican, and Latest Thai/Vietnamese Shows+Movies home rows below Latest Spanish / Dominican. Fresh backup downloads first (contains AIOMetadata config, keep private), plan shows in Log, inline confirm, manifest and catalog metas verified nonempty before collections/home push, verify pull after, Undo restores AIOMetadata config plus collections plus shared home exact. Caveat: discover metas start as tmdb ids, AIOMetadata maps many to tt ids, titles with no tt mapping may not get Torrentio/Comet streams.</div></details>
+    <div id="thaiVietConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="thaiVietConfirmText"></div>
+      <div class="btnrow"><button id="thaiVietYesBtn">Yes, push Thai + Vietnamese</button><button id="thaiVietNoBtn" class="secondary">Cancel</button></div>
+    </div>
+    <div id="undoThaiVietConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="undoThaiVietConfirmText"></div>
+      <div class="btnrow"><button id="undoThaiVietYesBtn" class="danger">Yes, undo Thai/Vietnamese</button><button id="undoThaiVietNoBtn" class="secondary">Cancel</button></div>
+    </div></section>
+<section id="maintenance-pengu-nuvio" class="maintenancePanel hidden"><h3>PenguPlay clipboard replace: Nuvio</h3><div class="btnrow">
+      <button id="penguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
+      <button id="undoPenguBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
+    </div>
+    <div class="dim" style="font-size:14px">First on pengu.uk signed in: Copy Addon URL. Then click the button here, browser asks clipboard permission once. The personal URL is never shown in the Log, only its host and length, plus manifest name, catalog count, and for each test stream its name, title, behaviorHints, and stream URL host. Full stream URLs are never shown. It replaces PenguPlay in place, order of every other addon preserved, backup downloaded first, verify pull after. If clipboard read is denied, paste the URL into New addon URL above and click the button again, it reads that field instead.</div>
+    <div id="penguConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="penguConfirmText"></div>
+      <div class="btnrow"><button id="penguYesBtn">Yes, replace PenguPlay in place</button><button id="penguNoBtn" class="secondary">Cancel</button></div>
+    </div></section>
+<section id="maintenance-pengu-stremio" class="maintenancePanel hidden"><h3>PenguPlay clipboard replace: Stremio</h3><div class="btnrow">
+      <button id="stPenguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
+      <button id="stPenguUndoBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
+    </div>
+    <div class="dim" style="font-size:14px">Same PenguPlay flow as Nuvio: Copy Addon URL on pengu.uk signed in, then click here. Personal URL stays hidden in the Log, only host, length, manifest, catalog count, and safe stream test details show. It fresh-pulls Stremio, replaces PenguPlay in place at its current position, preserves every other addon and order, downloads a backup first, checks the 8KB descriptor limit, pushes the complete collection, then verify-pulls. If clipboard read is denied, paste the URL into Install addon by manifest URL above and click again.</div>
+    <div id="stPenguConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="stPenguConfirmText"></div>
+      <div class="btnrow"><button id="stPenguYesBtn">Yes, replace PenguPlay in place</button><button id="stPenguNoBtn" class="secondary">Cancel</button></div>
+    </div></section>
+<section id="maintenance-pengu-arc" class="maintenancePanel hidden"><h3>PenguPlay clipboard replace: ArcTV</h3><div class="btnrow">
+      <button id="arcPenguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
+      <button id="arcPenguUndoBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
+    </div>
+    <div class="dim" style="font-size:14px">Same PenguPlay flow when direct backend CORS allows it: Copy Addon URL on pengu.uk signed in, sign in here with the direct backend base, then click. Personal URL stays hidden in the Log. It fresh-pulls ArcTV, replaces PenguPlay in place at its current sort position, preserves every other addon and order, downloads a backup first, upserts with sortOrder, deletes the old PenguPlay URL, then verify-pulls. If clipboard read is denied, paste the URL into Install addon by manifest URL above and click again. If sign-in or pull fails with Failed to fetch, that is the verified CORS block, use the exact fallback in the ArcTV note above.</div>
+    <div id="arcPenguConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="arcPenguConfirmText"></div>
+      <div class="btnrow"><button id="arcPenguYesBtn">Yes, replace PenguPlay in place</button><button id="arcPenguNoBtn" class="secondary">Cancel</button></div>
+    </div></section></div></div></details></div>
 <div class="card" id="logCard"><h2>🧾 Log</h2><div id="log">waiting…</div></div>
 
 <script>
@@ -2672,6 +2676,24 @@ function initUniformUi(){
 }
 initUniformUi();
 
+
+/* ---------- Advanced maintenance: config-driven one-time operations ---------- */
+const MAINTENANCE_OPERATIONS=[
+ {id:'world-redo',label:'World collections redo + home rows',button:'worldRedoBtn'},
+ {id:'shared-home',label:'Shared home Latest rows fix',button:'sharedLatestBtn'},
+ {id:'thai-vietnamese',label:'Thai + Vietnamese catalogs',button:'thaiVietBtn'},
+ {id:'pengu-nuvio',label:'PenguPlay clipboard replace: Nuvio',button:'penguClipboardBtn'},
+ {id:'pengu-stremio',label:'PenguPlay clipboard replace: Stremio',button:'stPenguClipboardBtn'},
+ {id:'pengu-arc',label:'PenguPlay clipboard replace: ArcTV',button:'arcPenguClipboardBtn'}
+];
+function initMaintenanceRunner(){
+ const select=$('maintenanceOperation'); if(!select)return;
+ MAINTENANCE_OPERATIONS.forEach(op=>{const opt=document.createElement('option');opt.value=op.id;opt.textContent=op.label;select.appendChild(opt);});
+ const show=()=>{MAINTENANCE_OPERATIONS.forEach(op=>$('maintenance-'+op.id).classList.toggle('hidden',op.id!==select.value));};
+ select.addEventListener('change',show);show();
+ $('runMaintenanceBtn').addEventListener('click',()=>{const op=MAINTENANCE_OPERATIONS.find(x=>x.id===select.value);if(!op)return;log('advanced maintenance: running '+op.label);const btn=$(op.button);if(btn)btn.click();});
+}
+initMaintenanceRunner();
 </script>
 </body>
 </html>
