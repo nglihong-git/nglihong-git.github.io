@@ -72,11 +72,18 @@
   #stRows .row,#arcRows .row{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:8px}
   #stRows button,#arcRows button{width:48px;flex:0 0 48px;min-height:42px;margin:0;padding:8px 4px}
   #stRows span,#arcRows span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+  details.editor{border:1px solid #2b333d;border-radius:12px;padding:10px 12px;margin-top:12px;background:#10151c}
+  details.editor>summary{font-weight:700;color:#e6edf3;font-size:15px;min-height:40px;display:flex;align-items:center}
+  .editorRow{display:flex;align-items:center;gap:8px;min-height:52px;padding:7px 9px;margin:7px 0;border:1px solid #2b333d;border-radius:10px;background:#0d1117}
+  .editorRow .grow{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}
+  .editorRow button{flex:0 0 46px;min-height:40px;margin:0;padding:7px 4px}
+  .planList{max-height:260px;overflow:auto;margin-top:8px;font-size:13.5px}
+  .chkRow{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
 </style>
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.13.0 production</span></div>
+<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.14.0 production</span></div>
 <section class="summary" id="top" aria-label="Summary"><div class="summaryGrid">
 <div><b id="summaryProfile">Not signed in</b><span>Profile</span></div>
 <div><b id="summaryAddons">0 addons</b><span>Nuvio addons</span></div>
@@ -139,7 +146,7 @@
 
   <div class="card" id="homeCard">
     <h2>🏠 Home layout + Collections</h2>
-    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log. Reusable writes here stay generic: pull home layout, pull collections, and Latest-first folder reorder. Personal one-time operations are not shipped in production; they live only in the local sandbox build.</div>
+    <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log. Reusable writes here stay generic: pull home layout, pull collections, Latest-first folder reorder, collection cover editing, and exact shared home row reorder. Personal one-time operations are not shipped in production; they live only in the local sandbox build.</div>
     <div class="btnrow">
       <button id="pullHomeBtn" class="secondary">⬇️ Pull home layout</button>
       <button id="pullCollectionsBtn" class="secondary">⬇️ Pull collections</button>
@@ -162,6 +169,50 @@
         <button id="undoReorderNoBtn" class="secondary">Cancel</button>
       </div>
     </div>
+
+    <details class="editor" id="coverEditor">
+      <summary>🖼️ Edit a collection cover</summary>
+      <details class="helper"><summary>About cover editing</summary><div class="helperBody">Loads collections fresh, lets you pick any collection folder and set its cover image URL. Nothing pushes until you review the plan and confirm. A backup downloads first, the push aborts if collections changed since loading, the result is verified by a fresh pull, and Undo restores the exact previous collections.</div></details>
+      <div class="btnrow"><button id="loadCoverBtn" class="secondary">⬇️ Load collections</button><button id="undoCoverBtn" class="secondary hidden" disabled>↩️ Undo cover edit</button></div>
+      <label for="coverFolderSelect">Collection / folder</label>
+      <select id="coverFolderSelect" disabled><option value="">Load collections first</option></select>
+      <div class="dim" id="coverCurrent" style="font-size:13px;margin-top:6px"></div>
+      <label for="coverUrlInput">Cover image URL (https)</label>
+      <input id="coverUrlInput" type="url" autocomplete="off" placeholder="https://example.com/cover.png" disabled>
+      <div class="chkRow">
+        <label class="chk"><input type="checkbox" id="coverHeroChk" checked> Also set hero backdrop</label>
+        <label class="chk"><input type="checkbox" id="coverShowTitleChk" checked> Show folder title</label>
+      </div>
+      <div class="btnrow"><button id="planCoverBtn" disabled>🧾 Review cover plan</button></div>
+      <div id="coverConfirmBox" class="hidden" style="margin-top:12px">
+        <div class="warn" id="coverConfirmText"></div>
+        <div class="btnrow"><button id="coverYesBtn">Yes, push cover</button><button id="coverNoBtn" class="secondary">Cancel</button></div>
+      </div>
+      <div id="undoCoverConfirmBox" class="hidden" style="margin-top:12px">
+        <div class="warn" id="undoCoverConfirmText"></div>
+        <div class="btnrow"><button id="undoCoverYesBtn" class="danger">Yes, undo cover edit</button><button id="undoCoverNoBtn" class="secondary">Cancel</button></div>
+      </div>
+    </details>
+    <details class="editor" id="homeEditor">
+      <summary>↕️ Reorder shared home rows</summary>
+      <details class="helper"><summary>About shared home reorder</summary><div class="helperBody">Loads the shared home rows (home_catalog_shared) fresh. Move any row with the arrow buttons or by exact row numbers, then review the full numbered plan before pushing. A backup downloads first, the push aborts if shared home changed since loading, the result is verified by a fresh pull, and Undo restores the exact previous rows.</div></details>
+      <div class="btnrow"><button id="loadHomeRowsBtn" class="secondary">⬇️ Load shared home rows</button><button id="undoHomeRowsBtn" class="secondary hidden" disabled>↩️ Undo home reorder</button></div>
+      <div id="homeRowsList"></div>
+      <div class="btnrow"><button id="showAllHomeRowsBtn" class="secondary hidden">Show all rows</button></div>
+      <label for="homeMoveFrom">Move row number</label>
+      <input id="homeMoveFrom" type="number" min="1" inputmode="numeric" placeholder="e.g. 15" disabled>
+      <label for="homeMoveTo">To position</label>
+      <input id="homeMoveTo" type="number" min="1" inputmode="numeric" placeholder="e.g. 3" disabled>
+      <div class="btnrow"><button id="homeMoveBtn" class="secondary" disabled>↕️ Move row</button><button id="planHomeRowsBtn" disabled>🧾 Review reorder plan</button></div>
+      <div id="homeRowsConfirmBox" class="hidden" style="margin-top:12px">
+        <div class="warn" id="homeRowsConfirmText"></div>
+        <div class="btnrow"><button id="homeRowsYesBtn">Yes, push reorder</button><button id="homeRowsNoBtn" class="secondary">Cancel</button></div>
+      </div>
+      <div id="undoHomeRowsConfirmBox" class="hidden" style="margin-top:12px">
+        <div class="warn" id="undoHomeRowsConfirmText"></div>
+        <div class="btnrow"><button id="undoHomeRowsYesBtn" class="danger">Yes, undo home reorder</button><button id="undoHomeRowsNoBtn" class="secondary">Cancel</button></div>
+      </div>
+    </details>
     <div id="homeLayoutResults"></div>
     <div id="collectionsResults"></div>
     <div id="reorderResults"></div>
@@ -1338,6 +1389,7 @@ function resetLayoutCard() {
   $('reorderResults').innerHTML = '';
   reorderPending = null;
   reorderUndo = null;
+  resetEditors();
   setLayoutButtons(false);
 }
 function describePayload(payload) {
@@ -1429,6 +1481,7 @@ function setLayoutButtons(disabled) {
   const canUndo = !!(reorderUndo && reorderUndo.idx === S.sel);
   $('undoReorderBtn').classList.toggle('hidden', !canUndo);
   $('undoReorderBtn').disabled = disabled || !canUndo;
+  refreshEditorButtons(disabled);
 }
 async function pushCollectionsRpc(idx, collections) {
   const origin = await ensureOriginId();
@@ -1665,6 +1718,287 @@ async function undoReorderCollections() {
   }
 }
 
+
+/* ---------- Generic editors: collection cover + shared home reorder v2.14.0 ---------- */
+let coverState=null, coverPending=null, coverUndo=null;
+let homeRowsState=null, homeRowsPending=null, homeRowsUndo=null, homeRowsShowAll=false;
+function homeSettingsFromPayload(payload){
+  payload=parseJsonMaybe(payload);
+  if(Array.isArray(payload)){
+    if(!payload.length)return null;
+    const row=parseJsonMaybe(payload[0]);
+    if(row&&typeof row==='object'&&!Array.isArray(row)){
+      for(const key of ['settings_json','home_catalog_settings_json','home_settings_json','settings','data']){
+        const found=homeSettingsFromPayload(parseJsonMaybe(row[key]));
+        if(found)return found;
+      }
+      if(Array.isArray(row.items))return row;
+    }
+    if(payload.every(x=>x&&typeof x==='object'&&('catalog_id'in x||'collection_id'in x||'custom_title'in x)))return {items:payload};
+    return null;
+  }
+  if(payload&&typeof payload==='object'){
+    if(Array.isArray(payload.items))return payload;
+    for(const key of ['settings_json','home_catalog_settings_json','home_settings_json','settings','data']){
+      const found=homeSettingsFromPayload(parseJsonMaybe(payload[key]));
+      if(found)return found;
+    }
+  }
+  return null;
+}
+function validateCoverUrl(raw){
+  const u=(raw||'').trim();
+  let parsed; try{parsed=new URL(u);}catch(e){throw new Error('cover URL is not a valid URL, nothing pushed');}
+  if(parsed.protocol!=='https:')throw new Error('cover URL must be https, nothing pushed');
+  return u;
+}
+function urlHostOnly(raw){
+  if(!raw)return '(none)';
+  try{return new URL(raw).hostname;}catch(e){return '(invalid URL)';}
+}
+function applyCoverEdit(collections,ci,fi,url,opts){
+  const cols=deep(collections);
+  const col=cols[ci]; if(!col)throw new Error('collection not found, nothing pushed');
+  const folder=(col.folders||[])[fi]; if(!folder)throw new Error('folder not found, nothing pushed');
+  folder.coverImageUrl=url;
+  if(opts.hero)folder.heroBackdropUrl=url;
+  folder.hideTitle=!opts.showTitle;
+  if(opts.showTitle)folder.coverEmoji=null;
+  if(!folder.tileShape)folder.tileShape='LANDSCAPE';
+  return cols;
+}
+function moveHomeItem(items,from,to){
+  const out=items.map(i=>deep(i));
+  if(from<0||from>=out.length||to<0||to>=out.length)throw new Error('row numbers must be between 1 and '+out.length+', nothing pushed');
+  const moved=out.splice(from,1)[0];
+  out.splice(to,0,moved);
+  out.forEach((i,n)=>{i.order=n;});
+  return out;
+}
+function homeRowTitle(i){
+  return (i&&(i.custom_title||i.catalog_id||i.collection_id||i.type))||'row';
+}
+function homeEditorPlanLines(items){
+  return items.map((i,n)=>(n+1)+'. '+(i.enabled?'✅':'⏸️')+' '+homeRowTitle(i));
+}
+async function pullSharedHome(idx){
+  const hp=await req('/rest/v1/rpc/sync_pull_home_catalog_settings',{method:'POST',body:{p_platform:'home_catalog_shared',p_profile_id:idx}});
+  const home=homeSettingsFromPayload(hp);
+  if(!home||!Array.isArray(home.items))throw new Error('unexpected shared home payload shape ('+payloadShape(hp)+'), nothing pushed');
+  return {home:home,hp:hp};
+}
+async function pushSharedHome(idx,settings){
+  const origin=await ensureOriginId();
+  return await req('/rest/v1/rpc/sync_push_home_catalog_settings',{method:'POST',body:{p_origin_client_id:origin,p_platform:'home_catalog_shared',p_profile_id:idx,p_settings_json:settings}});
+}
+function refreshEditorButtons(disabled){
+  const ids=['loadCoverBtn','planCoverBtn','loadHomeRowsBtn','homeMoveBtn','planHomeRowsBtn','showAllHomeRowsBtn'];
+  ids.forEach(id=>{const el=$(id);if(el)el.disabled=disabled||((id==='planCoverBtn')&&!coverState)||((id==='homeMoveBtn'||id==='planHomeRowsBtn')&&!homeRowsState);});
+  const uc=$('undoCoverBtn'); if(uc){const can=!!(coverUndo&&coverUndo.idx===S.sel);uc.classList.toggle('hidden',!can);uc.disabled=disabled||!can;}
+  const uh=$('undoHomeRowsBtn'); if(uh){const can=!!(homeRowsUndo&&homeRowsUndo.idx===S.sel);uh.classList.toggle('hidden',!can);uh.disabled=disabled||!can;}
+}
+function resetEditors(){
+  coverState=null;coverPending=null;coverUndo=null;
+  homeRowsState=null;homeRowsPending=null;homeRowsUndo=null;homeRowsShowAll=false;
+  const list=$('homeRowsList'); if(list)list.innerHTML='';
+  const sel=$('coverFolderSelect'); if(sel){sel.innerHTML='<option value="">Load collections first</option>';sel.disabled=true;}
+  const url=$('coverUrlInput'); if(url){url.value='';url.disabled=true;}
+  ['homeMoveFrom','homeMoveTo'].forEach(id=>{const el=$(id);if(el){el.value='';el.disabled=true;}});
+  const cur=$('coverCurrent'); if(cur)cur.textContent='';
+}
+async function loadCoverEditor(){
+  const idx=S.sel; if(idx==null)return;
+  setLayoutButtons(true);
+  try{
+    log('cover editor: pulling collections fresh profile '+idx);
+    const cp=await req('/rest/v1/rpc/sync_pull_collections',{method:'POST',body:{p_profile_id:idx}});
+    if(idx!==S.sel)return;
+    const collections=collectionsFromPayload(cp);
+    if(!collections)throw new Error('unexpected collections payload shape ('+payloadShape(cp)+')');
+    coverState={idx:idx,collections:deep(collections),cp:cp};
+    const sel=$('coverFolderSelect'); sel.innerHTML='';
+    let count=0;
+    collections.forEach((col,ci)=>{
+      (col.folders||[]).forEach((folder,fi)=>{
+        const opt=document.createElement('option');
+        opt.value=ci+':'+fi;
+        opt.textContent=(col.title||'(untitled collection)')+' / '+(folder.title||'(untitled folder)');
+        sel.appendChild(opt); count++;
+      });
+    });
+    if(!count){sel.innerHTML='<option value="">No folders found</option>';sel.disabled=true;throw new Error('no collection folders found');}
+    sel.disabled=false; $('coverUrlInput').disabled=false;
+    onCoverFolderChange();
+    log('cover editor: loaded '+collections.length+' collection(s), '+count+' folder(s)');
+  }catch(e){log('cover editor load error: '+e.message);}
+  finally{setLayoutButtons(false);}
+}
+function selectedCoverFolder(){
+  if(!coverState)return null;
+  const parts=($('coverFolderSelect').value||'').split(':');
+  if(parts.length!==2)return null;
+  const ci=Number(parts[0]),fi=Number(parts[1]);
+  const col=coverState.collections[ci];
+  const folder=col&&(col.folders||[])[fi];
+  return folder?{ci:ci,fi:fi,col:col,folder:folder}:null;
+}
+function onCoverFolderChange(){
+  const picked=selectedCoverFolder(); if(!picked)return;
+  $('coverUrlInput').value=picked.folder.coverImageUrl||'';
+  $('coverHeroChk').checked=true;
+  $('coverShowTitleChk').checked=!picked.folder.hideTitle;
+  $('coverCurrent').textContent='Current cover host: '+urlHostOnly(picked.folder.coverImageUrl)+' · hero host: '+urlHostOnly(picked.folder.heroBackdropUrl)+' · title '+(picked.folder.hideTitle?'hidden':'shown');
+}
+function planCoverEdit(){
+  const idx=S.sel; if(idx==null||!coverState||coverState.idx!==idx)return;
+  try{
+    const picked=selectedCoverFolder(); if(!picked)throw new Error('pick a collection folder first');
+    const url=validateCoverUrl($('coverUrlInput').value);
+    const opts={hero:$('coverHeroChk').checked,showTitle:$('coverShowTitleChk').checked};
+    const after=applyCoverEdit(coverState.collections,picked.ci,picked.fi,url,opts);
+    if(JSON.stringify(after)===JSON.stringify(coverState.collections)){log('cover editor: no change to push');return;}
+    downloadJson('nuvio-cover-backup-profile-'+idx+'.json',{profile_id:idx,collections:coverState.cp});
+    coverPending={idx:idx,before:deep(coverState.collections),after:after,ci:picked.ci,fi:picked.fi,url:url,opts:opts,
+      label:(picked.col.title||'')+' / '+(picked.folder.title||''),oldCover:picked.folder.coverImageUrl||null};
+    $('coverConfirmText').innerHTML='⚠️ Push cover edit profile '+idx+'?<br><br><b>'+esc(coverPending.label)+'</b><br>Cover host: '+esc(urlHostOnly(coverPending.oldCover))+' → <b>'+esc(urlHostOnly(url))+'</b>'+
+      (opts.hero?'<br>Hero backdrop set to the same image.':'')+(opts.showTitle?'<br>Folder title shown, emoji cover cleared.':'<br>Folder title hidden.')+
+      '<br>Backup downloaded. Undo kept.';
+    log('cover editor plan: '+coverPending.label+' cover host '+urlHostOnly(coverPending.oldCover)+' -> '+urlHostOnly(url));
+    setLayoutButtons(true); coverGate.show();
+  }catch(e){log('cover editor plan error: '+e.message);}
+}
+function cancelCoverEdit(){coverGate.hide();coverPending=null;log('cover editor cancelled, nothing pushed');setLayoutButtons(false);}
+async function pushCoverEdit(){
+  const pending=coverPending; if(!pending||pending.idx!==S.sel){coverPending=null;setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    const cp=await req('/rest/v1/rpc/sync_pull_collections',{method:'POST',body:{p_profile_id:pending.idx}});
+    const fresh=collectionsFromPayload(cp);
+    if(JSON.stringify(fresh)!==JSON.stringify(pending.before))throw new Error('collections changed since loading, aborted, nothing pushed. Load again.');
+    await pushCollectionsRpc(pending.idx,pending.after);
+    coverUndo={idx:pending.idx,before:pending.before}; coverPending=null;
+    const actualCp=await req('/rest/v1/rpc/sync_pull_collections',{method:'POST',body:{p_profile_id:pending.idx}});
+    const actual=collectionsFromPayload(actualCp);
+    const folder=actual&&actual[pending.ci]&&(actual[pending.ci].folders||[])[pending.fi];
+    const ok=!!folder&&folder.coverImageUrl===pending.url&&(!pending.opts.hero||folder.heroBackdropUrl===pending.url)&&folder.hideTitle===!pending.opts.showTitle;
+    log('cover editor verify '+(ok?'✅':'❌')+' '+pending.label+' cover host '+urlHostOnly(folder&&folder.coverImageUrl)+'. Undo cover edit available.');
+    if(ok){coverState={idx:pending.idx,collections:deep(actual),cp:actualCp};onCoverFolderChange();}
+  }catch(e){log('cover editor FAILED: '+e.message+'; Undo available if a push landed');}
+  finally{setLayoutButtons(false);}
+}
+function startUndoCover(){
+  if(!coverUndo||coverUndo.idx!==S.sel)return;
+  $('undoCoverConfirmText').innerHTML='⚠️ Undo cover edit profile '+coverUndo.idx+'? Restores the exact previous collections, then verifies.';
+  setLayoutButtons(true); undoCoverGate.show();
+}
+function cancelUndoCover(){undoCoverGate.hide();log('cover undo cancelled');setLayoutButtons(false);}
+async function undoCoverEdit(){
+  const undo=coverUndo; if(!undo||undo.idx!==S.sel){setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    await pushCollectionsRpc(undo.idx,undo.before);
+    const cp=await req('/rest/v1/rpc/sync_pull_collections',{method:'POST',body:{p_profile_id:undo.idx}});
+    const actual=collectionsFromPayload(cp);
+    const ok=JSON.stringify(actual)===JSON.stringify(undo.before);
+    log('cover undo verify '+(ok?'✅ exact restore':'❌ mismatch, Undo stays available'));
+    if(ok){coverUndo=null;coverState={idx:undo.idx,collections:deep(actual),cp:cp};onCoverFolderChange();}
+  }catch(e){log('cover undo FAILED: '+e.message);}
+  finally{setLayoutButtons(false);}
+}
+function renderHomeRows(){
+  const list=$('homeRowsList'); list.innerHTML='';
+  if(!homeRowsState)return;
+  const items=homeRowsState.items;
+  const cap=homeRowsShowAll?items.length:Math.min(15,items.length);
+  items.slice(0,cap).forEach((item,n)=>{
+    const row=document.createElement('div'); row.className='editorRow';
+    row.innerHTML='<span class="rownum">'+(n+1)+'.</span><span class="grow">'+(item.enabled?'✅':'⏸️')+' '+esc(homeRowTitle(item))+'</span>';
+    const up=document.createElement('button'); up.className='secondary'; up.textContent='↑'; up.disabled=n===0;
+    up.addEventListener('click',()=>{homeRowsState.items=moveHomeItem(homeRowsState.items,n,n-1);renderHomeRows();});
+    const down=document.createElement('button'); down.className='secondary'; down.textContent='↓'; down.disabled=n===items.length-1;
+    down.addEventListener('click',()=>{homeRowsState.items=moveHomeItem(homeRowsState.items,n,n+1);renderHomeRows();});
+    row.appendChild(up); row.appendChild(down); list.appendChild(row);
+  });
+  const btn=$('showAllHomeRowsBtn');
+  btn.classList.toggle('hidden',items.length<=15);
+  btn.textContent=homeRowsShowAll?'Show fewer rows':'Show all '+items.length+' rows';
+}
+async function loadHomeRowsEditor(){
+  const idx=S.sel; if(idx==null)return;
+  setLayoutButtons(true);
+  try{
+    log('home editor: pulling shared home fresh profile '+idx);
+    const pulled=await pullSharedHome(idx);
+    if(idx!==S.sel)return;
+    const items=(pulled.home.items||[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).map(i=>deep(i));
+    homeRowsState={idx:idx,beforeHome:deep(pulled.home),hp:pulled.hp,items:deep(items),original:deep(items)};
+    homeRowsShowAll=false;
+    $('homeMoveFrom').disabled=false; $('homeMoveTo').disabled=false;
+    $('homeMoveFrom').max=items.length; $('homeMoveTo').max=items.length;
+    renderHomeRows();
+    log('home editor: loaded '+items.length+' shared rows: '+homeEditorPlanLines(items).join(' | '));
+  }catch(e){log('home editor load error: '+e.message);}
+  finally{setLayoutButtons(false);}
+}
+function moveHomeRowExact(){
+  if(!homeRowsState)return;
+  try{
+    const from=Number($('homeMoveFrom').value)-1, to=Number($('homeMoveTo').value)-1;
+    if(!Number.isInteger(from)||!Number.isInteger(to))throw new Error('enter whole row numbers');
+    const title=homeRowTitle(homeRowsState.items[from]);
+    homeRowsState.items=moveHomeItem(homeRowsState.items,from,to);
+    renderHomeRows();
+    log('home editor: moved "'+title+'" from row '+(from+1)+' to row '+(to+1)+' (local only, not pushed)');
+  }catch(e){log('home editor move error: '+e.message);}
+}
+function planHomeRows(){
+  const idx=S.sel; if(idx==null||!homeRowsState||homeRowsState.idx!==idx)return;
+  const afterHome=deep(homeRowsState.beforeHome);
+  afterHome.items=deep(homeRowsState.items);
+  afterHome.items.forEach((i,n)=>{i.order=n;});
+  if(JSON.stringify(afterHome.items.map(i=>Object.assign({},i,{order:0})))===JSON.stringify(homeRowsState.original.map(i=>Object.assign({},i,{order:0})))){log('home editor: order unchanged, nothing to push');return;}
+  downloadJson('nuvio-shared-home-backup-profile-'+idx+'.json',{profile_id:idx,platform:'home_catalog_shared',home:homeRowsState.hp});
+  homeRowsPending={idx:idx,beforeHome:deep(homeRowsState.beforeHome),afterHome:afterHome};
+  $('homeRowsConfirmText').innerHTML='⚠️ Push shared home reorder profile '+idx+'?<br><br><b>'+afterHome.items.length+' rows</b> in this exact order:<div class="planList">'+
+    homeEditorPlanLines(afterHome.items).map(esc).join('<br>')+'</div><br>Backup downloaded. Undo kept.';
+  log('home editor plan: '+homeEditorPlanLines(afterHome.items).join(' | '));
+  setLayoutButtons(true); homeRowsGate.show();
+}
+function cancelHomeRows(){homeRowsGate.hide();homeRowsPending=null;log('home editor cancelled, nothing pushed');setLayoutButtons(false);}
+async function pushHomeRows(){
+  const pending=homeRowsPending; if(!pending||pending.idx!==S.sel){homeRowsPending=null;setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    const fresh=await pullSharedHome(pending.idx);
+    if(JSON.stringify(fresh.home)!==JSON.stringify(pending.beforeHome))throw new Error('shared home changed since loading, aborted, nothing pushed. Load again.');
+    await pushSharedHome(pending.idx,pending.afterHome);
+    homeRowsUndo={idx:pending.idx,beforeHome:pending.beforeHome}; homeRowsPending=null;
+    const actual=await pullSharedHome(pending.idx);
+    const ok=JSON.stringify(actual.home.items)===JSON.stringify(pending.afterHome.items);
+    log('home editor verify '+(ok?'✅':'❌')+' '+actual.home.items.length+' rows: '+homeEditorPlanLines(actual.home.items).join(' | ')+'. Undo home reorder available.');
+    if(ok&&homeRowsState){homeRowsState.beforeHome=deep(actual.home);homeRowsState.hp=actual.hp;homeRowsState.original=deep(actual.home.items);homeRowsState.items=deep(actual.home.items);renderHomeRows();}
+  }catch(e){log('home editor FAILED: '+e.message+'; Undo available if a push landed');}
+  finally{setLayoutButtons(false);}
+}
+function startUndoHomeRows(){
+  if(!homeRowsUndo||homeRowsUndo.idx!==S.sel)return;
+  $('undoHomeRowsConfirmText').innerHTML='⚠️ Undo shared home reorder profile '+homeRowsUndo.idx+'? Restores the exact previous shared rows, then verifies.';
+  setLayoutButtons(true); undoHomeRowsGate.show();
+}
+function cancelUndoHomeRows(){undoHomeRowsGate.hide();log('home undo cancelled');setLayoutButtons(false);}
+async function undoHomeRows(){
+  const undo=homeRowsUndo; if(!undo||undo.idx!==S.sel){setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    await pushSharedHome(undo.idx,undo.beforeHome);
+    const actual=await pullSharedHome(undo.idx);
+    const ok=JSON.stringify(actual.home)===JSON.stringify(undo.beforeHome);
+    log('home undo verify '+(ok?'✅ exact restore':'❌ mismatch, Undo stays available'));
+    if(ok){homeRowsUndo=null;if(homeRowsState){homeRowsState.beforeHome=deep(actual.home);homeRowsState.hp=actual.hp;homeRowsState.items=deep(actual.home.items);homeRowsState.original=deep(actual.home.items);renderHomeRows();}}
+  }catch(e){log('home undo FAILED: '+e.message);}
+  finally{setLayoutButtons(false);}
+}
+
 /* ---------- Wiring ---------- */
 $('signInBtn').addEventListener('click', signIn);
 $('profilePicker').addEventListener('change', e => { selectProfile(parseInt(e.target.value, 10)).catch(err => log('error: ' + err.message)); });
@@ -1709,6 +2043,27 @@ $('undoReorderBtn').addEventListener('click', startUndoReorder);
 $('undoReorderYesBtn').addEventListener('click', () => { undoReorderGate.hide(); undoReorderCollections(); });
 $('undoReorderNoBtn').addEventListener('click', cancelUndoReorder);
 $('copyAllManifestMdBtn').addEventListener('click', () => copyAllManifestMarkdown());
+const coverGate = makeInlineGate('coverEdit', $('coverConfirmBox'), $('planCoverBtn'));
+const undoCoverGate = makeInlineGate('undoCover', $('undoCoverConfirmBox'), $('undoCoverBtn'));
+const homeRowsGate = makeInlineGate('homeRows', $('homeRowsConfirmBox'), $('planHomeRowsBtn'));
+const undoHomeRowsGate = makeInlineGate('undoHomeRows', $('undoHomeRowsConfirmBox'), $('undoHomeRowsBtn'));
+$('loadCoverBtn').addEventListener('click', () => loadCoverEditor());
+$('coverFolderSelect').addEventListener('change', onCoverFolderChange);
+$('planCoverBtn').addEventListener('click', planCoverEdit);
+$('coverYesBtn').addEventListener('click', () => { coverGate.hide(); pushCoverEdit(); });
+$('coverNoBtn').addEventListener('click', cancelCoverEdit);
+$('undoCoverBtn').addEventListener('click', startUndoCover);
+$('undoCoverYesBtn').addEventListener('click', () => { undoCoverGate.hide(); undoCoverEdit(); });
+$('undoCoverNoBtn').addEventListener('click', cancelUndoCover);
+$('loadHomeRowsBtn').addEventListener('click', () => loadHomeRowsEditor());
+$('showAllHomeRowsBtn').addEventListener('click', () => { homeRowsShowAll=!homeRowsShowAll; renderHomeRows(); });
+$('homeMoveBtn').addEventListener('click', moveHomeRowExact);
+$('planHomeRowsBtn').addEventListener('click', planHomeRows);
+$('homeRowsYesBtn').addEventListener('click', () => { homeRowsGate.hide(); pushHomeRows(); });
+$('homeRowsNoBtn').addEventListener('click', cancelHomeRows);
+$('undoHomeRowsBtn').addEventListener('click', startUndoHomeRows);
+$('undoHomeRowsYesBtn').addEventListener('click', () => { undoHomeRowsGate.hide(); undoHomeRows(); });
+$('undoHomeRowsNoBtn').addEventListener('click', cancelUndoHomeRows);
 
 // Stremio section
 let stAuth=null, stAddons=[], stOriginal=null, stUndo=null;
