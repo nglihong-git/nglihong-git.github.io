@@ -53,7 +53,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.0</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.1</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -167,7 +167,7 @@
       <button id="penguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
       <button id="undoPenguBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
     </div>
-    <div class="dim" style="font-size:14px">First on pengu.uk signed in: Copy Addon URL. Then click the button here, browser asks clipboard permission once. The personal URL is never shown in the Log, only host, length, manifest name, catalog count, and stream test counts. It replaces PenguPlay in place, order of every other addon preserved, backup downloaded first, verify pull after. If clipboard read is denied, paste the URL into New addon URL above and click the button again, it reads that field instead.</div>
+    <div class="dim" style="font-size:14px">First on pengu.uk signed in: Copy Addon URL. Then click the button here, browser asks clipboard permission once. The personal URL is never shown in the Log, only its host and length, plus manifest name, catalog count, and for each test stream its name, title, behaviorHints, and stream URL host. Full stream URLs are never shown. It replaces PenguPlay in place, order of every other addon preserved, backup downloaded first, verify pull after. If clipboard read is denied, paste the URL into New addon URL above and click the button again, it reads that field instead.</div>
     <div id="penguConfirmBox" class="hidden" style="margin-top:12px">
       <div class="warn" id="penguConfirmText"></div>
       <div class="btnrow"><button id="penguYesBtn">Yes, replace PenguPlay in place</button><button id="penguNoBtn" class="secondary">Cancel</button></div>
@@ -1644,7 +1644,7 @@ async function undoWorldRedo(){
   finally{setLayoutButtons(false);}
 }
 
-/* ---------- PenguPlay clipboard fix v2.9.0 ---------- */
+/* ---------- PenguPlay clipboard fix v2.9.1 ---------- */
 let penguPending=null, penguUndo=null;
 function penguNormalize(raw){
   let u=(raw||'').trim();
@@ -1653,6 +1653,25 @@ function penguNormalize(raw){
   if(!/^https:\/\/pengu\.uk\//.test(u)) throw new Error('clipboard text is not a pengu.uk https URL, nothing pushed');
   if(u==='https://pengu.uk'||u==='https://pengu.uk/manifest.json') throw new Error('that is the public unauthenticated PenguPlay URL, copy the personal URL from pengu.uk signed in first');
   return u.endsWith('/manifest.json')?u:u+'/manifest.json';
+}
+function penguSafeLogText(v,max){
+  let s=(v==null?'':String(v));
+  s=s.replace(/https?:\/\/[^\s"'<>]+/gi,function(m){try{return '[url host '+new URL(m).hostname+']';}catch(e){return '[url redacted]';}});
+  s=s.replace(/\b[A-Za-z0-9_-]{40,}\b/g,'[long token redacted]');
+  s=s.replace(/[\r\n\t]+/g,' ').trim();
+  return s.length>max?s.slice(0,max)+'…':s;
+}
+function penguStreamUrlHost(stream){
+  const raw=stream&&(stream.url||stream.externalUrl||'');
+  if(!raw)return 'none';
+  try{return new URL(raw).hostname||'none';}catch(e){return 'invalid';}
+}
+function penguSafeHints(h){
+  if(h==null)return 'none';
+  try{
+    const clean=JSON.parse(JSON.stringify(h,function(k,v){return typeof v==='string'?penguSafeLogText(v,240):v;}));
+    return penguSafeLogText(JSON.stringify(clean),600)||'none';
+  }catch(e){return 'unreadable';}
 }
 async function penguStreamTest(base){
   const tests=[['Dune Part Two','/stream/movie/tt15239678.json'],['Ozark S1E8','/stream/series/tt5071412:1:8.json']];
@@ -1664,6 +1683,10 @@ async function penguStreamTest(base){
       const signin=streams.length===1&&/sign in/i.test(streams[0].title||streams[0].name||'');
       out.push({label:label,count:streams.length,signin:signin});
       log('pengu stream test '+label+': '+streams.length+' streams'+(signin?' ❌ sign-in placeholder only':' ✅'));
+      if(!streams.length)log('pengu stream '+label+': none');
+      streams.forEach(function(stream,i){
+        log('pengu stream '+label+' #'+(i+1)+': name='+(penguSafeLogText(stream&&stream.name,240)||'(none)')+' | title='+(penguSafeLogText(stream&&stream.title,240)||'(none)')+' | behaviorHints='+penguSafeHints(stream&&stream.behaviorHints)+' | urlHost='+penguStreamUrlHost(stream));
+      });
     }catch(e){out.push({label:label,count:-1,signin:false});log('pengu stream test '+label+' failed: '+e.message);}
   }
   return out;
