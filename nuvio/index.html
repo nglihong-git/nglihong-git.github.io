@@ -76,7 +76,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.10.0</span></div>
+<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.10.1</span></div>
 <section class="summary" id="top" aria-label="Summary"><div class="summaryGrid">
 <div><b id="summaryProfile">Not signed in</b><span>Profile</span></div>
 <div><b id="summaryAddons">0 addons</b><span>Nuvio addons</span></div>
@@ -1226,11 +1226,59 @@ async function restore(btn) {
 }
 
 /* ---------- Collections Latest-first reorder logic (pure helpers, no DOM, no network) ---------- */
+function parseJsonMaybe(value) {
+  if (typeof value !== 'string') return value;
+  try { return JSON.parse(value); } catch (e) { return value; }
+}
+function payloadShape(payload) {
+  const shapeOf = (value, depth) => {
+    value = parseJsonMaybe(value);
+    if (Array.isArray(value)) {
+      let out = 'array[' + value.length + ']';
+      if (value.length && depth < 3) out += ' first=' + shapeOf(value[0], depth + 1);
+      return out;
+    }
+    if (value && typeof value === 'object') {
+      const parts = Object.keys(value).sort().map(k => {
+        const v = parseJsonMaybe(value[k]);
+        if (Array.isArray(v)) return k + ':array[' + v.length + ']';
+        if (v && typeof v === 'object') return k + ':object{' + Object.keys(v).sort().join(',') + '}';
+        return k + ':' + (v === null ? 'null' : typeof v);
+      });
+      return 'object{' + parts.join(', ') + '}';
+    }
+    return value === null ? 'null' : typeof value;
+  };
+  return shapeOf(payload, 0);
+}
 function collectionsFromPayload(payload) {
-  if (!Array.isArray(payload) || !payload.length) return null;
-  const row = payload[0];
-  if (!row || typeof row !== 'object' || !Array.isArray(row.collections_json)) return null;
-  return row.collections_json;
+  payload = parseJsonMaybe(payload);
+  if (Array.isArray(payload)) {
+    if (!payload.length) return null;
+    const row = parseJsonMaybe(payload[0]);
+    if (row && typeof row === 'object' && !Array.isArray(row)) {
+      for (const key of ['collections_json', 'collections', 'data']) {
+        const value = parseJsonMaybe(row[key]);
+        if (Array.isArray(value)) return value;
+      }
+    }
+    if (payload.every(x => x && typeof x === 'object' && ('folders' in x || 'title' in x))) return payload;
+    return null;
+  }
+  if (payload && typeof payload === 'object') {
+    for (const key of ['collections_json', 'collections', 'data']) {
+      const value = parseJsonMaybe(payload[key]);
+      if (Array.isArray(value)) {
+        const nested = collectionsFromPayload(value);
+        return nested || value;
+      }
+      if (value && typeof value === 'object') {
+        const nested = collectionsFromPayload(value);
+        if (nested) return nested;
+      }
+    }
+  }
+  return null;
 }
 function catalogPairKey(entry) {
   if (!entry || typeof entry.catalogId !== 'string') return entry;
@@ -1461,13 +1509,15 @@ async function pullHomeLayout() {
     { label: '"tv"', fileLabel: 'tv', body: { p_platform: 'tv', p_profile_id: idx } },
     { label: '"android_tv"', fileLabel: 'android_tv', body: { p_platform: 'android_tv', p_profile_id: idx } },
     { label: '"mobile"', fileLabel: 'mobile', body: { p_platform: 'mobile', p_profile_id: idx } },
+    { label: '"home_catalog_shared"', fileLabel: 'home_catalog_shared', body: { p_platform: 'home_catalog_shared', p_profile_id: idx } },
+    { label: '"shared"', fileLabel: 'shared', body: { p_platform: 'shared', p_profile_id: idx } },
     { label: '"android"', fileLabel: 'android', body: { p_platform: 'android', p_profile_id: idx } },
     { label: '"ios"', fileLabel: 'ios', body: { p_platform: 'ios', p_profile_id: idx } },
     { label: '"desktop"', fileLabel: 'desktop', body: { p_platform: 'desktop', p_profile_id: idx } },
     { label: '"web"', fileLabel: 'web', body: { p_platform: 'web', p_profile_id: idx } }
   ];
   try {
-    log('home layout: pulling profile ' + idx + ' (read-only), probing p_platform values in order: omitted, tv, android_tv, mobile, android, ios, desktop, web');
+    log('home layout: pulling profile ' + idx + ' (read-only), probing p_platform values in order: omitted, tv, android_tv, mobile, home_catalog_shared, shared, android, ios, desktop, web');
     let hits = 0;
     for (const probe of probes) {
       let payload;
@@ -1477,7 +1527,7 @@ async function pullHomeLayout() {
         log('home layout probe p_platform=' + probe.label + ': error: ' + e.message);
         continue;
       }
-      log('home layout probe p_platform=' + probe.label + ': ok, ' + describePayload(payload));
+      log('home layout probe p_platform=' + probe.label + ': ok, shape ' + payloadShape(payload));
       hits++;
       if (idx !== S.sel) { log('home layout: profile changed during the pull, results discarded'); return; }
       renderPayload($('homeLayoutResults'),
@@ -1498,7 +1548,7 @@ async function pullCollections() {
   try {
     log('collections: pulling profile ' + idx + ' (read-only)');
     const payload = await req('/rest/v1/rpc/sync_pull_collections', { method: 'POST', body: { p_profile_id: idx } });
-    log('collections: ok, ' + describePayload(payload));
+    log('collections: ok, shape ' + payloadShape(payload));
     if (idx !== S.sel) { log('collections: profile changed during the pull, results discarded'); return; }
     renderPayload($('collectionsResults'),
       '🗂 Collections, profile ' + idx,
@@ -1680,9 +1730,29 @@ async function undoReorderCollections() {
 /* ---------- World collections redo + home rows v2.8.0 ---------- */
 const WORLD_KEEP=[['Chinese','zh'],['Korean','ko'],['Japanese','ja'],['Spanish / Dominican','es']];
 function homeFromPayload(payload){
-  if(!Array.isArray(payload)||!payload.length) return null;
-  const sj=payload[0]&&payload[0].settings_json;
-  return sj&&Array.isArray(sj.items)?sj:null;
+  payload=parseJsonMaybe(payload);
+  if(Array.isArray(payload)){
+    if(!payload.length)return null;
+    const row=parseJsonMaybe(payload[0]);
+    if(row&&typeof row==='object'&&!Array.isArray(row)){
+      for(const key of ['settings_json','home_catalog_settings_json','home_settings_json','settings','data']){
+        const value=parseJsonMaybe(row[key]);
+        const found=homeFromPayload(value);
+        if(found)return found;
+      }
+      if(Array.isArray(row.items))return row;
+    }
+    if(payload.every(x=>x&&typeof x==='object'&&('catalog_id'in x||'collection_id'in x||'custom_title'in x)))return {items:payload};
+    return null;
+  }
+  if(payload&&typeof payload==='object'){
+    if(Array.isArray(payload.items))return payload;
+    for(const key of ['settings_json','home_catalog_settings_json','home_settings_json','settings','data']){
+      const found=homeFromPayload(parseJsonMaybe(payload[key]));
+      if(found)return found;
+    }
+  }
+  return null;
 }
 function buildWorldRedo(collections, homeSettings){
   const cols=deep(collections), home=deep(homeSettings);
@@ -1828,14 +1898,15 @@ function buildSharedLatest(collections,settings){
 }
 async function pullSharedState(idx){
   const cp=await req('/rest/v1/rpc/sync_pull_collections',{method:'POST',body:{p_profile_id:idx}});
-  const hp=await req('/rest/v1/rpc/sync_pull_home_catalog_settings',{method:'POST',body:{p_platform:'shared',p_profile_id:idx}});
+  const hp=await req('/rest/v1/rpc/sync_pull_home_catalog_settings',{method:'POST',body:{p_platform:'home_catalog_shared',p_profile_id:idx}});
+  log('shared home shapes: collections '+payloadShape(cp)+' | home_catalog_shared '+payloadShape(hp));
   const collections=collectionsFromPayload(cp),home=homeFromPayload(hp);
-  if(!collections||!home)throw new Error('unexpected collections/shared home payload shape, nothing pushed');
+  if(!collections||!home)throw new Error('unexpected collections/shared home payload shape (collections '+payloadShape(cp)+'; home '+payloadShape(hp)+'), nothing pushed');
   return {collections:collections,home:home,cp:cp,hp:hp};
 }
 async function pushSharedHomeRpc(idx,settings){
   const origin=await ensureOriginId();
-  return await req('/rest/v1/rpc/sync_push_home_catalog_settings',{method:'POST',body:{p_origin_client_id:origin,p_platform:'shared',p_profile_id:idx,p_settings_json:settings}});
+  return await req('/rest/v1/rpc/sync_push_home_catalog_settings',{method:'POST',body:{p_origin_client_id:origin,p_platform:'home_catalog_shared',p_profile_id:idx,p_settings_json:settings}});
 }
 function sharedPlanLines(settings){
   return settings.items.map((i,n)=>(n+1)+'. '+(i.enabled?'✅':'⏸️')+' '+(i.custom_title||i.catalog_id||i.collection_id||i.type||'row'));
@@ -1847,7 +1918,7 @@ async function startSharedLatest(){
     log('shared home fix: pulling collections + shared home fresh profile '+idx);
     const before=await pullSharedState(idx);
     if(idx!==S.sel)return;
-    downloadJson('nuvio-shared-home-backup-profile-'+idx+'.json',{profile_id:idx,platform:'shared',collections:before.cp,home:before.hp});
+    downloadJson('nuvio-shared-home-backup-profile-'+idx+'.json',{profile_id:idx,platform:'home_catalog_shared',collections:before.cp,home:before.hp});
     log('shared home fix: fresh backup downloaded, '+before.home.items.length+' shared rows before');
     const built=buildSharedLatest(before.collections,before.home);
     sharedPending={idx:idx,before:before,after:built};
@@ -1872,7 +1943,7 @@ async function pushSharedLatest(){
     const actual=await pullSharedState(pending.idx);
     const ok=JSON.stringify(actual.home.items)===JSON.stringify(pending.after.settings.items);
     log('shared home verify '+(ok?'✅':'❌')+' '+actual.home.items.length+' rows: '+sharedPlanLines(actual.home).join(' | '));
-    downloadJson('nuvio-shared-home-after-profile-'+pending.idx+'.json',{profile_id:pending.idx,platform:'shared',home:actual.hp});
+    downloadJson('nuvio-shared-home-after-profile-'+pending.idx+'.json',{profile_id:pending.idx,platform:'home_catalog_shared',home:actual.hp});
   }catch(e){log('shared home fix FAILED: '+e.message+'; Undo available if push landed');}
   finally{setLayoutButtons(false);}
 }
