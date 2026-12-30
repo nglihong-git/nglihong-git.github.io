@@ -76,11 +76,11 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.10.1</span></div>
+<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.11.0</span></div>
 <section class="summary" id="top" aria-label="Summary"><div class="summaryGrid">
 <div><b id="summaryProfile">Not signed in</b><span>Profile</span></div>
 <div><b id="summaryAddons">0 addons</b><span>Nuvio addons</span></div>
-<div><b>Shared home</b><span>Latest World fix</span></div>
+<div><b>Thai + Vietnamese</b><span>World Latest 12</span></div>
 </div><nav class="jump" aria-label="Jump to">
 <a href="#loginCard">Sign in</a><a href="#profilesCard">Profiles</a><a href="#homeCard">Home</a><a href="#addonsCard">Addons</a><a href="#pluginsCard">Plugins</a><a href="#cloneCard">Clone</a><a href="#backupCard">Backup</a><a href="#stremioCard">Stremio</a><a href="#arcCard">ArcTV</a><a href="#logCard">Log</a>
 </nav></section>
@@ -178,6 +178,21 @@
     <div id="undoSharedLatestConfirmBox" class="hidden" style="margin-top:12px">
       <div class="warn" id="undoSharedLatestConfirmText"></div>
       <div class="btnrow"><button id="undoSharedLatestYesBtn" class="danger">Yes, undo shared home</button><button id="undoSharedLatestNoBtn" class="secondary">Cancel</button></div>
+    </div>
+    <label for="aioConfigPassword">AIOMetadata config password (Thai/Vietnamese only, never logged or stored)</label>
+    <input id="aioConfigPassword" type="password" autocomplete="off" placeholder="••••••••">
+    <div class="btnrow">
+      <button id="thaiVietBtn">🌏 Add Thai + Vietnamese: AIOMetadata + World + Latest 4</button>
+      <button id="undoThaiVietBtn" class="secondary hidden" disabled>↩️ Undo Thai/Vietnamese</button>
+    </div>
+    <details class="helper"><summary>Thai/Vietnamese details</summary><div class="helperBody">Adds 12 AIOMetadata TMDB Discover catalogs (original language th/vi: Latest, Popular, Top Rated, Shows + Movies, showInHome off so Home does not flood), World folders Thai and Vietnamese with 6 sources each after Spanish / Dominican, and Latest Thai/Vietnamese Shows+Movies home rows below Latest Spanish / Dominican. Fresh backup downloads first (contains AIOMetadata config, keep private), plan shows in Log, inline confirm, manifest and catalog metas verified nonempty before collections/home push, verify pull after, Undo restores AIOMetadata config plus collections plus shared home exact. Caveat: discover metas start as tmdb ids, AIOMetadata maps many to tt ids, titles with no tt mapping may not get Torrentio/Comet streams.</div></details>
+    <div id="thaiVietConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="thaiVietConfirmText"></div>
+      <div class="btnrow"><button id="thaiVietYesBtn">Yes, push Thai + Vietnamese</button><button id="thaiVietNoBtn" class="secondary">Cancel</button></div>
+    </div>
+    <div id="undoThaiVietConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="undoThaiVietConfirmText"></div>
+      <div class="btnrow"><button id="undoThaiVietYesBtn" class="danger">Yes, undo Thai/Vietnamese</button><button id="undoThaiVietNoBtn" class="secondary">Cancel</button></div>
     </div>
     <div id="undoReorderConfirmBox" class="hidden" style="margin-top:12px">
       <div class="warn" id="undoReorderConfirmText"></div>
@@ -1393,6 +1408,8 @@ function resetLayoutCard() {
   reorderUndo = null;
   worldPending = null;
   worldUndo = null;
+  if (typeof thaiVietPending !== 'undefined') thaiVietPending = null;
+  if (typeof thaiVietUndo !== 'undefined') thaiVietUndo = null;
   setLayoutButtons(false);
 }
 function describePayload(payload) {
@@ -1483,6 +1500,9 @@ function setLayoutButtons(disabled) {
   $('reorderCollectionsBtn').disabled = disabled;
   $('worldRedoBtn').disabled = disabled;
   const sb=$('sharedLatestBtn'); if(sb)sb.disabled=disabled;
+  const tb=$('thaiVietBtn'); if(tb)tb.disabled=disabled;
+  const canThaiUndo=!!(typeof thaiVietUndo!=='undefined'&&thaiVietUndo&&thaiVietUndo.idx===S.sel);
+  const tub=$('undoThaiVietBtn'); if(tub){tub.classList.toggle('hidden',!canThaiUndo);tub.disabled=disabled||!canThaiUndo;}
   const canSharedUndo=!!(sharedUndo&&sharedUndo.idx===S.sel);
   const ub=$('undoSharedLatestBtn'); if(ub){ub.classList.toggle('hidden',!canSharedUndo);ub.disabled=disabled||!canSharedUndo;}
   const canWorldUndo = !!(worldUndo && worldUndo.idx === S.sel);
@@ -1765,7 +1785,8 @@ function buildWorldRedo(collections, homeSettings){
     if(!src) throw new Error('World folder missing: '+title);
     const f=deep(src); f.title=title; return f;
   });
-  world.folders=folders;
+  const preservedTv=(world.folders||[]).filter(f=>f&&(f.title==='Thai'||f.title==='Vietnamese')).map(f=>deep(f));
+  world.folders=folders.concat(preservedTv);
   const zh=folders[0], first=(zh.catalogSources||zh.sources||[])[0];
   const addonId=first&&(first.addonId||first.addon_id);
   if(!addonId) throw new Error('Xperience addonId not found in Chinese folder');
@@ -1793,7 +1814,7 @@ function verifyWorldState(state,expected){
   const homeTitles=state.home.items.map(i=>i.custom_title);
   const expectedTitles=expected.home.items.map(i=>i.custom_title);
   const ok=streamingOk&&state.home.items.length===8&&JSON.stringify(homeTitles)===JSON.stringify(expectedTitles)
-    &&JSON.stringify(state.collections.find(c=>c.title==='World').folders.map(f=>f.title))===JSON.stringify(WORLD_KEEP.map(x=>x[0]));
+    &&JSON.stringify(state.collections.find(c=>c.title==='World').folders.map(f=>f.title).slice(0,4))===JSON.stringify(WORLD_KEEP.map(x=>x[0]));
   return {ok:ok,titles:titles,streamingOk:streamingOk,homeTitles:homeTitles};
 }
 async function startWorldRedo(){
@@ -1856,6 +1877,7 @@ async function undoWorldRedo(){
 let sharedPending=null, sharedUndo=null;
 function isAioMetadataItem(i){return /aio[-_]?metadata/i.test(String((i&&i.addon_id)||''));}
 function isLatestWorldItem(i){return /^world_(zh|ko|ja|es)_latest_(series|movies)$/.test(String((i&&i.catalog_id)||''));}
+function isThaiVietLatestItem(i){return /^tmdb\.discover\.(series|movie)\.latest_(thai|vietnamese)_(shows|movies)\.world_th_vi_1$/.test(String((i&&i.catalog_id)||''));}
 function collectionItem(col,existing){
   if(existing){const x=deep(existing);x.enabled=true;x.is_collection=true;x.collection_id=col.id;x.custom_title=x.custom_title||col.title;return x;}
   return {type:'collection',order:0,enabled:true,addon_id:'',catalog_id:'',custom_title:col.title,collection_id:col.id,is_collection:true};
@@ -1880,10 +1902,11 @@ function buildSharedLatest(collections,settings){
   const items=(Array.isArray(out.items)?out.items:[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
   const worldExisting=items.find(i=>i&&(i.collection_id===world.id||((i.is_collection||i.type==='collection')&&i.custom_title==='World')));
   const streamingExisting=items.find(i=>i&&(i.collection_id===streaming.id||((i.is_collection||i.type==='collection')&&i.custom_title==='Streaming')));
-  const intentional=[],disabledOther=[],queuedAio=[];
+  const intentional=[],disabledOther=[],queuedAio=[],thaiVietLatest=[];
   for(const raw of items){
     if(raw===worldExisting||raw===streamingExisting||isLatestWorldItem(raw))continue;
     const i=deep(raw);
+    if(isThaiVietLatestItem(i)){i.enabled=true;thaiVietLatest.push(i);continue;}
     if(i.collection_id===world.id||i.collection_id===streaming.id)continue;
     if(isAioMetadataItem(i)){i.enabled=false;queuedAio.push(i);}
     else if(i.enabled)intentional.push(i);
@@ -1891,7 +1914,7 @@ function buildSharedLatest(collections,settings){
   }
   const first=intentional.length?[intentional[0]]:[];
   const rest=intentional.slice(1);
-  const merged=[...first,collectionItem(world,worldExisting),...latest,collectionItem(streaming,streamingExisting),...rest,...disabledOther,...queuedAio];
+  const merged=[...first,collectionItem(world,worldExisting),...latest,...thaiVietLatest,collectionItem(streaming,streamingExisting),...rest,...disabledOther,...queuedAio];
   merged.forEach((i,n)=>{i.order=n;});
   out.items=merged;
   return {settings:out,counts:{before:items.length,after:merged.length,intentional:intentional.length,disabledOther:disabledOther.length,queuedAio:queuedAio.length,latest:latest.length}};
@@ -1963,6 +1986,171 @@ async function undoSharedLatest(){
     log('shared home undo verify '+(ok?'✅ exact restore':'❌ mismatch, Undo stays available'));
     if(ok)sharedUndo=null;
   }catch(e){log('shared home undo FAILED: '+e.message);}
+  finally{setLayoutButtons(false);}
+}
+
+
+/* ---------- Thai + Vietnamese AIOMetadata catalogs v2.11.0 ---------- */
+let thaiVietPending=null, thaiVietUndo=null;
+const THAI_VIET_LANGS=[['Thai','th'],['Vietnamese','vi']];
+function thaiVietCatalogDefs(){
+  const defs=[];
+  for(const [title,code] of THAI_VIET_LANGS){
+    const slug=title.toLowerCase();
+    const rows=[
+      ['series','latest','Latest',title+' Shows','first_air_date.desc',{'vote_count.gte':1,'first_air_date.lte':'__tmdb_date__:today:to'}],
+      ['movie','latest','Latest',title+' Movies','primary_release_date.desc',{'vote_count.gte':1,'primary_release_date.lte':'__tmdb_date__:today:to'}],
+      ['series','popular','Popular',title+' Shows','popularity.desc',{}],
+      ['movie','popular','Popular',title+' Movies','popularity.desc',{}],
+      ['series','top_rated','Top Rated',title+' Shows','vote_average.desc',{'vote_count.gte':5}],
+      ['movie','top_rated','Top Rated',title+' Movies','vote_average.desc',{'vote_count.gte':10}]
+    ];
+    for(const [type,kind,label,nameTail,sortBy,extra] of rows){
+      const name=label+' '+nameTail;
+      const params=Object.assign({sort_by:sortBy,include_adult:false,with_original_language:code},extra);
+      defs.push({
+        id:'tmdb.discover.'+type+'.'+kind+'_'+slug+'_'+(type==='series'?'shows':'movies')+'.world_th_vi_1',
+        type:type,name:name,enabled:true,showInHome:false,source:'tmdb',
+        metadata:{description:'TMDB Discover ('+(type==='series'?'tv':'movie')+') original language '+code+' '+kind,discover:{version:2,source:'tmdb',mediaType:type==='series'?'tv':'movie',params:params,formState:{catalogName:name,discoverSource:'tmdb',catalogType:type,sortBy:sortBy,originalLanguage:code,includeAdult:false,voteCountMin:extra['vote_count.gte']||0}}}
+      });
+    }
+  }
+  return defs;
+}
+function aioAddonInfo(addons){
+  const a=(addons||[]).find(x=>x&&(/aiometadata/i.test(String(x.name||''))||/aiometadata/i.test(String(x.url||''))));
+  if(!a)throw new Error('AIOMetadata addon not found in fresh Nuvio addons, nothing pushed');
+  let u; try{u=new URL(a.url);}catch(e){throw new Error('AIOMetadata addon URL unparseable, nothing pushed');}
+  const parts=u.pathname.split('/').filter(Boolean);
+  const si=parts.indexOf('stremio');
+  const uuid=si>=0?parts[si+1]:null;
+  if(!uuid)throw new Error('AIOMetadata user UUID not found in addon URL path, nothing pushed');
+  return {origin:u.origin,uuid:uuid,host:u.host,base:u.origin+'/stremio/'+uuid};
+}
+async function aioApi(info,path,method,body){
+  const r=await fetch(info.origin+path,{method:method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+  let data=null; try{data=await r.json();}catch(e){}
+  if(!r.ok)throw new Error('AIOMetadata '+path.split('/').slice(0,3).join('/')+' HTTP '+r.status+((data&&data.error)?': '+data.error:''));
+  return data;
+}
+function thaiVietFolder(title,code,defs){
+  const mine=defs.filter(d=>d.metadata.discover.params.with_original_language===code);
+  const sources=mine.map(d=>({type:d.type,genre:'None',addonId:'aio-metadata',provider:'addon',catalogId:d.id}));
+  const catalogSources=mine.map(d=>({type:d.type,genre:null,addonId:'aio-metadata',catalogId:d.id}));
+  const isThai=title==='Thai';
+  return {id:(window.crypto&&crypto.randomUUID)?crypto.randomUUID():'thai-viet-'+code+'-'+Date.now().toString(36),title:title,sources:sources,hideTitle:isThai,tileShape:'LANDSCAPE',coverEmoji:isThai?null:'🇻🇳',focusGifUrl:null,heroVideoUrl:null,titleLogoUrl:isThai?'https://cdn.xperience-app.com/covers/default/world_cinema.thai.logo.webp?v=7':null,coverImageUrl:isThai?'https://cdn.xperience-app.com/covers/default/world_cinema.thai.webp?v=7':null,catalogSources:catalogSources,focusGifEnabled:false,heroBackdropUrl:isThai?'https://cdn.xperience-app.com/covers/default/world_cinema.thai.backdrop.webp?v=7':null};
+}
+function buildThaiViet(collections,settings,aioConfig){
+  const defs=thaiVietCatalogDefs();
+  const cols=deep(collections),home=deep(settings),cfg=deep(aioConfig);
+  const world=cols.find(c=>c&&c.title==='World'),streaming=cols.find(c=>c&&c.title==='Streaming');
+  if(!world||!streaming)throw new Error('World or Streaming collection missing, nothing pushed');
+  if(!Array.isArray(cfg.catalogs))throw new Error('AIOMetadata config catalogs array missing, nothing pushed');
+  const defIds=new Set(defs.map(d=>d.id));
+  const beforeCatalogCount=cfg.catalogs.length;
+  cfg.catalogs=cfg.catalogs.filter(c=>!(c&&defIds.has(c.id))).concat(deep(defs));
+  const kept=(world.folders||[]).filter(f=>f&&f.title!=='Thai'&&f.title!=='Vietnamese');
+  const spanishIdx=kept.findIndex(f=>f.title==='Spanish / Dominican'||f.title==='Spanish');
+  const insertAt=spanishIdx>=0?spanishIdx+1:kept.length;
+  const newFolders=THAI_VIET_LANGS.map(([title,code])=>thaiVietFolder(title,code,defs));
+  world.folders=kept.slice(0,insertAt).concat(newFolders,kept.slice(insertAt));
+  const latestDefs=defs.filter(d=>d.name.startsWith('Latest '));
+  const items=(Array.isArray(home.items)?home.items:[]).slice().sort((a,b)=>(a.order||0)-(b.order||0)).filter(i=>!isThaiVietLatestItem(i)).map(i=>deep(i));
+  const spanishMovieIdx=items.findIndex(i=>i.catalog_id==='world_es_latest_movies');
+  const streamingIdx=items.findIndex(i=>i.collection_id===streaming.id||((i.is_collection||i.type==='collection')&&i.custom_title==='Streaming'));
+  const homeInsertAt=spanishMovieIdx>=0?spanishMovieIdx+1:(streamingIdx>=0?streamingIdx:items.length);
+  const latestRows=latestDefs.map(d=>({type:d.type,order:0,enabled:true,addon_id:'aio-metadata',catalog_id:d.id,custom_title:d.name,collection_id:'',is_collection:false}));
+  home.items=items.slice(0,homeInsertAt).concat(latestRows,items.slice(homeInsertAt));
+  home.items.forEach((i,n)=>{i.order=n;});
+  return {collections:cols,home:home,aioConfig:cfg,defs:defs,streamingBefore:deep(streaming),counts:{aioBefore:beforeCatalogCount,aioAfter:cfg.catalogs.length,worldFolders:world.folders.map(f=>f.title),homeBefore:items.length,homeAfter:home.items.length,homeInsertAt:homeInsertAt}};
+}
+async function startThaiViet(){
+  const idx=S.sel;if(idx==null)return;
+  thaiVietPending=null;setLayoutButtons(true);let gate=false;
+  try{
+    const password=$('aioConfigPassword').value;
+    if(!password)throw new Error('enter AIOMetadata config password first, nothing pushed');
+    log('thai/vietnamese: pulling Nuvio addons + collections + shared home fresh profile '+idx);
+    const addons=await pullAddons(idx);
+    const info=aioAddonInfo(addons);
+    log('thai/vietnamese: AIOMetadata host '+info.host+', loading config (password never logged)');
+    const loaded=await aioApi(info,'/api/config/load/'+encodeURIComponent(info.uuid),'POST',{password:password});
+    if(!loaded||!loaded.config)throw new Error('AIOMetadata config load returned no config, nothing pushed');
+    const before=await pullSharedState(idx);
+    if(idx!==S.sel)return;
+    const built=buildThaiViet(before.collections,before.home,loaded.config);
+    downloadJson('nuvio-thai-viet-backup-profile-'+idx+'.json',{profile_id:idx,note:'SENSITIVE contains AIOMetadata config with api keys, keep private',collections:before.cp,home:before.hp,aioConfig:loaded.config});
+    thaiVietPending={idx:idx,info:info,password:password,before:before,aioBefore:loaded.config,after:built};
+    $('aioConfigPassword').value='';
+    const c=built.counts;
+    $('thaiVietConfirmText').innerHTML='⚠️ Push Thai + Vietnamese profile '+idx+'?<br><br>AIOMetadata catalogs <b>'+c.aioBefore+' → '+c.aioAfter+'</b> (12 TMDB Discover th/vi, showInHome off). World folders: <b>'+esc(c.worldFolders.join(', '))+'</b>. Shared home rows <b>'+c.homeBefore+' → '+c.homeAfter+'</b>, Latest Thai/Vietnamese 4 below Spanish. Backup downloaded (sensitive, keep private). Undo kept.';
+    log('thai/vietnamese plan: catalogs '+built.defs.map(d=>d.type+' '+d.id).join(' | '));
+    log('thai/vietnamese plan: World ['+c.worldFolders.join(', ')+'] home insert at '+(c.homeInsertAt+1)+' rows '+c.homeBefore+' to '+c.homeAfter);
+    thaiVietGate.show();gate=true;
+  }catch(e){log('thai/vietnamese error planning: '+e.message+'; nothing pushed');}
+  finally{if(!gate)setLayoutButtons(false);}
+}
+function cancelThaiViet(){thaiVietGate.hide();thaiVietPending=null;log('thai/vietnamese cancelled, nothing pushed');setLayoutButtons(false);}
+async function pushThaiViet(){
+  const pending=thaiVietPending;if(!pending||pending.idx!==S.sel){thaiVietPending=null;setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    const fresh=await pullSharedState(pending.idx);
+    if(JSON.stringify(fresh.collections)!==JSON.stringify(pending.before.collections)||JSON.stringify(fresh.home)!==JSON.stringify(pending.before.home))throw new Error('collections/shared home changed since planning, aborted, nothing pushed');
+    const freshAio=await aioApi(pending.info,'/api/config/load/'+encodeURIComponent(pending.info.uuid),'POST',{password:pending.password});
+    if(JSON.stringify(freshAio.config.catalogs)!==JSON.stringify(pending.aioBefore.catalogs))throw new Error('AIOMetadata catalogs changed since planning, aborted, nothing pushed');
+    thaiVietUndo={idx:pending.idx,info:pending.info,password:pending.password,before:pending.before,aioBefore:pending.aioBefore};
+    log('thai/vietnamese: updating AIOMetadata config catalogs '+pending.after.counts.aioBefore+' to '+pending.after.counts.aioAfter);
+    await aioApi(pending.info,'/api/config/update/'+encodeURIComponent(pending.info.uuid),'PUT',{config:pending.after.aioConfig,password:pending.password});
+    const manifest=await (await fetch(pending.info.base+'/manifest.json')).json();
+    const manifestIds=new Set((manifest.catalogs||[]).map(c=>c.type+' '+c.id));
+    const missing=pending.after.defs.filter(d=>!manifestIds.has(d.type+' '+d.id));
+    log('thai/vietnamese manifest: '+(manifest.catalogs||[]).length+' catalogs, missing '+missing.length);
+    if(missing.length)throw new Error('manifest missing '+missing.map(d=>d.id).join(', ')+', collections/home not pushed, Undo available');
+    for(const d of pending.after.defs){
+      const url=pending.info.base+'/catalog/'+d.type+'/'+encodeURIComponent(d.id)+'/genre=None.json';
+      const data=await (await fetch(url)).json();
+      const metas=data.metas||[];
+      const idTypes={};metas.forEach(m=>{const k=String(m.id||'').startsWith('tt')?'tt':(String(m.id||'').split(':')[0]||'?');idTypes[k]=(idTypes[k]||0)+1;});
+      log('thai/vietnamese catalog '+d.name+': '+metas.length+' metas, id types '+JSON.stringify(idTypes)+(metas[0]?', first '+metas[0].name:''));
+      if(!metas.length)throw new Error('catalog empty '+d.id+', collections/home not pushed, Undo available');
+    }
+    log('thai/vietnamese: pushing collections');
+    await pushCollectionsRpc(pending.idx,pending.after.collections);
+    log('thai/vietnamese: pushing shared home');
+    await pushSharedHomeRpc(pending.idx,pending.after.home);
+    thaiVietPending=null;
+    const actual=await pullSharedState(pending.idx);
+    const world=actual.collections.find(c=>c.title==='World');
+    const streaming=actual.collections.find(c=>c.title==='Streaming');
+    const foldersOk=JSON.stringify((world.folders||[]).map(f=>f.title))===JSON.stringify(pending.after.counts.worldFolders);
+    const sourcesOk=['Thai','Vietnamese'].every(t=>{const f=world.folders.find(x=>x.title===t);return f&&(f.catalogSources||[]).length===6&&(f.sources||[]).length===6;});
+    const homeOk=JSON.stringify(actual.home.items)===JSON.stringify(pending.after.home.items);
+    const streamingOk=JSON.stringify(streaming)===JSON.stringify(pending.after.streamingBefore);
+    log('thai/vietnamese verify '+((foldersOk&&sourcesOk&&homeOk&&streamingOk)?'✅':'❌')+' World ['+(world.folders||[]).map(f=>f.title).join(', ')+'] sources6='+sourcesOk+' home '+actual.home.items.length+' rows exact='+homeOk+' Streaming unchanged='+streamingOk);
+    log('thai/vietnamese home plan: '+sharedPlanLines(actual.home).join(' | '));
+    downloadJson('nuvio-thai-viet-after-profile-'+pending.idx+'.json',{profile_id:pending.idx,collections:actual.cp,home:actual.hp,catalogIds:pending.after.defs.map(d=>d.type+' '+d.id)});
+  }catch(e){log('thai/vietnamese FAILED: '+e.message+'; Undo available if a push landed');}
+  finally{setLayoutButtons(false);}
+}
+function startUndoThaiViet(){
+  if(!thaiVietUndo||thaiVietUndo.idx!==S.sel)return;
+  $('undoThaiVietConfirmText').innerHTML='⚠️ Undo Thai/Vietnamese profile '+thaiVietUndo.idx+'? Restores exact AIOMetadata config, collections and shared home from before, then verifies.';
+  setLayoutButtons(true);undoThaiVietGate.show();
+}
+function cancelUndoThaiViet(){undoThaiVietGate.hide();log('thai/vietnamese undo cancelled');setLayoutButtons(false);}
+async function undoThaiViet(){
+  const undo=thaiVietUndo;if(!undo||undo.idx!==S.sel){setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    await aioApi(undo.info,'/api/config/update/'+encodeURIComponent(undo.info.uuid),'PUT',{config:undo.aioBefore,password:undo.password});
+    await pushCollectionsRpc(undo.idx,undo.before.collections);
+    await pushSharedHomeRpc(undo.idx,undo.before.home);
+    const actual=await pullSharedState(undo.idx);
+    const ok=JSON.stringify(actual.collections)===JSON.stringify(undo.before.collections)&&JSON.stringify(actual.home)===JSON.stringify(undo.before.home);
+    log('thai/vietnamese undo verify '+(ok?'✅ exact restore':'❌ mismatch, Undo stays available'));
+    if(ok)thaiVietUndo=null;
+  }catch(e){log('thai/vietnamese undo FAILED: '+e.message);}
   finally{setLayoutButtons(false);}
 }
 
@@ -2135,6 +2323,14 @@ const undoSharedGate = makeInlineGate('undoSharedLatest', $('undoSharedLatestCon
 $('undoSharedLatestBtn').addEventListener('click', startUndoSharedLatest);
 $('undoSharedLatestYesBtn').addEventListener('click', () => { undoSharedGate.hide(); undoSharedLatest(); });
 $('undoSharedLatestNoBtn').addEventListener('click', cancelUndoSharedLatest);
+const thaiVietGate = makeInlineGate('thaiViet', $('thaiVietConfirmBox'), $('thaiVietBtn'));
+$('thaiVietBtn').addEventListener('click', () => startThaiViet());
+$('thaiVietYesBtn').addEventListener('click', () => { thaiVietGate.hide(); pushThaiViet(); });
+$('thaiVietNoBtn').addEventListener('click', cancelThaiViet);
+const undoThaiVietGate = makeInlineGate('undoThaiViet', $('undoThaiVietConfirmBox'), $('undoThaiVietBtn'));
+$('undoThaiVietBtn').addEventListener('click', startUndoThaiViet);
+$('undoThaiVietYesBtn').addEventListener('click', () => { undoThaiVietGate.hide(); undoThaiViet(); });
+$('undoThaiVietNoBtn').addEventListener('click', cancelUndoThaiViet);
 const penguGate = makeInlineGate('penguFix', $('penguConfirmBox'), $('penguClipboardBtn'));
 $('penguClipboardBtn').addEventListener('click', () => startPenguFix());
 $('copyAllManifestMdBtn').addEventListener('click', () => copyAllManifestMarkdown());
