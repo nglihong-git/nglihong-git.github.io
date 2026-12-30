@@ -179,6 +179,14 @@
         <div class="meta">Result: attention is spent only where attention helps.</div>
       </article>
 
+      <article class="card">
+        <div class="badge guard">Safety grace</div>
+        <h3>11. It guards the openings</h3>
+        <p>If a trunk or frunk opens and stays open with the car parked, doors closed, and nobody around, the system notifies immediately, then waits a grace period while checking for activity. Any door opening or presence resets the clock, because a person loading groceries is not a problem to solve. Only after the full grace period with no activity does it close the opening remotely, lock the car, and verify the result, with exactly one attempt.</p>
+        <p>Charge limits follow the season the same way: a daily winter limit that is kind to the battery, a buffer setting for longer days, and a full charge only on trip mornings. The limit is set and then read back live, never assumed.</p>
+        <div class="meta">Result: safety automation that helps without fighting the humans using the car.</div>
+      </article>
+
     </div>
   </section>
 
@@ -214,11 +222,12 @@
       <div class="step"><strong>Official channels only.</strong> The manufacturer's public API, real accounts, real schedules. If a capability is not offered officially, the system does without it.</div>
       <div class="step"><strong>Verify, then act.</strong> No action is ever taken from a notification, a screenshot, or a memory. The live source is checked first, every time.</div>
       <div class="step"><strong>One owner per job.</strong> Navigation has exactly one sender, warm-up exactly one primary mechanism with one backup. Two systems doing the same job is how duplicates and races happen.</div>
+      <div class="step"><strong>Delta only, versioned.</strong> This guide and the hub that links it are refreshed nightly when the day produced changes: a versioned commit captures exactly the delta, with a changelog and tag, and the live page is verified after publishing. No delta, no churn.</div>
       <div class="step"><strong>Fail quiet, report loud.</strong> Outages fall back to safe defaults (normal warm-up timing, a fixed drive time) instead of breaking, and anything that truly fails is reported the same day with its reason.</div>
     </div>
   </section>
 
-  <footer>Tesla Automation feature guide, version 1.0.0 · A personal project built on Tesla's official Fleet API. Not affiliated with Tesla, Inc. Details are generalized; no locations, accounts, or schedules are shown. <a class="link" href="/">Back to the hub</a></footer>
+  <footer>Tesla Automation feature guide, version 1.1.0, refreshed 2026-12-30 · A personal project built on Tesla's official Fleet API. Not affiliated with Tesla, Inc. Details are generalized; no locations, accounts, or schedules are shown. <a class="link" href="/">Back to the hub</a></footer>
 </main>
 </body>
 </html>
