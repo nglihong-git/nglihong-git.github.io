@@ -53,7 +53,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.2</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.3</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -152,6 +152,11 @@
 
   <div class="card">
     <h2>🧩 Addons <span id="addonsDirty" class="dirty"></span></h2>
+    <h3>📋 Copy manifest URLs</h3>
+    <div class="dim" style="font-size:14px">Selected profile, in order. Only each addon name and host show here. <b>Copy URL</b> puts that addon's exact stored URL on your clipboard, ready to paste into another app or browser tab. The URL itself is never displayed or logged by this section. <b>Copy all as markdown</b> copies the whole numbered list to the clipboard only.</div>
+    <div id="copyManifestRows" style="margin-top:10px"></div>
+    <div class="btnrow"><button id="copyAllManifestMdBtn" class="secondary">📋 Copy all as markdown</button></div>
+    <div id="copyManifestMsg" style="margin-top:10px" aria-live="polite"></div>
     <div id="addonsRows"></div>
     <label for="newAddonName">New addon name</label>
     <input id="newAddonName" type="text" placeholder="Addon name">
@@ -654,11 +659,66 @@ function refreshUndoButtons() {
   $('undoPluginsBtn').disabled = !pl;
   $('undoPluginsBtn').textContent = pl ? '↩️ Undo plugins (' + pl.list.length + ' rows, ' + pl.desc + ')' : '↩️ Undo plugins';
 }
+/* ---------- Copy manifest URLs, clipboard only ---------- */
+function manifestHost(url) {
+  try { return new URL(String(url || '')).host || 'unknown host'; } catch (e) { return 'unknown host'; }
+}
+function currentAddonRows() {
+  const idx = S.sel;
+  return (idx != null && S.work[idx] && Array.isArray(S.work[idx].addons)) ? S.work[idx].addons : [];
+}
+async function copyManifestText(text, label) {
+  const msg = $('copyManifestMsg');
+  try {
+    if (!navigator.clipboard || !navigator.clipboard.writeText) throw new Error('clipboard unavailable');
+    await navigator.clipboard.writeText(text);
+    if (msg) msg.innerHTML = '<span class="ok">✅ Copied ' + esc(label) + '</span>';
+    log('copied manifest URL: ' + label);
+    return true;
+  } catch (e) {
+    if (msg) msg.innerHTML = '<span class="bad">❌ Copy failed for ' + esc(label) + '. Allow clipboard access for this page, then tap Copy again.</span>';
+    log('copy manifest URL failed: ' + label);
+    return false;
+  }
+}
+function renderCopyManifestUrls() {
+  const box = $('copyManifestRows');
+  if (!box) return;
+  const list = currentAddonRows();
+  const allBtn = $('copyAllManifestMdBtn');
+  if (allBtn) allBtn.disabled = !list.length;
+  if (!list.length) { box.innerHTML = '<div class="dim">Sign in and load a profile first.</div>'; return; }
+  box.innerHTML = list.map((row, i) => {
+    const name = row.name || ('Addon ' + (i + 1));
+    return '<div class="row"><div class="rowhead"><span class="rownum">#' + (i + 1) + '</span>' +
+      '<span><b>' + esc(name) + '</b> <span class="dim">' + esc(manifestHost(row.url)) + '</span></span>' +
+      '<span class="spacer"></span>' +
+      '<button class="small" data-copy-manifest="' + i + '">📋 Copy URL</button></div></div>';
+  }).join('');
+  box.querySelectorAll('[data-copy-manifest]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const i = parseInt(btn.getAttribute('data-copy-manifest'), 10);
+      const row = currentAddonRows()[i];
+      if (!row || !row.url) return;
+      await copyManifestText(String(row.url), row.name || ('Addon ' + (i + 1)));
+    });
+  });
+}
+async function copyAllManifestMarkdown() {
+  const list = currentAddonRows();
+  if (!list.length) return;
+  const md = '# Nuvio addons manifest URLs\n\n' + list.map((row, i) => {
+    const name = String(row.name || ('Addon ' + (i + 1))).replace(/[\[\]]/g, '');
+    return (i + 1) + '. **' + name + '**\n   ' + String(row.url || '');
+  }).join('\n') + '\n';
+  await copyManifestText(md, 'all ' + list.length + ' manifest URLs as markdown');
+}
 function renderSection(kind) {
   const idx = S.sel;
   const box = $(kind + 'Rows');
   if (idx == null || !S.work[idx]) { box.innerHTML = ''; return; }
   const list = S.work[idx][kind];
+  if (kind === 'addons') renderCopyManifestUrls();
   if (!list.length) { box.innerHTML = '<div class="dim">none on this profile yet, add one below</div>'; return; }
   box.innerHTML = list.map((row, i) => {
     let h = '<div class="row" data-i="' + i + '">';
@@ -1825,6 +1885,7 @@ $('undoWorldRedoYesBtn').addEventListener('click', () => { undoWorldGate.hide();
 $('undoWorldRedoNoBtn').addEventListener('click', cancelUndoWorldRedo);
 const penguGate = makeInlineGate('penguFix', $('penguConfirmBox'), $('penguClipboardBtn'));
 $('penguClipboardBtn').addEventListener('click', () => startPenguFix());
+$('copyAllManifestMdBtn').addEventListener('click', () => copyAllManifestMarkdown());
 $('penguYesBtn').addEventListener('click', () => { penguGate.hide(); pushPenguFix(); });
 $('penguNoBtn').addEventListener('click', () => { penguGate.hide(); penguPending=null; log('pengu fix cancelled, nothing pushed'); });
 $('undoPenguBtn').addEventListener('click', () => undoPenguFix());
