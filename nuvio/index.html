@@ -49,12 +49,41 @@
   .ordered { margin:8px 0; padding-left:24px; font-size:14px; }
   .ordered li { margin:4px 0; word-break:break-word; }
   .tabs{display:flex;gap:8px;margin:14px 0}.tabs button{flex:1}.tabs button.active{outline:2px solid #7c5cff}
+
+  /* v2.10.0 uniform mobile UI */
+  *{box-sizing:border-box} html{scroll-behavior:smooth} body{padding:12px;max-width:820px;overflow-x:hidden}
+  .summary{background:#151b23;border:1px solid #2b333d;border-radius:14px;padding:12px;margin:10px 0}
+  .summaryGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.summaryGrid div{background:#0d1117;border:1px solid #2b333d;border-radius:10px;padding:9px;min-height:58px}
+  .summaryGrid b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.summaryGrid span{color:#9da7b1;font-size:12px}
+  .jump{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.jump a{color:#e6edf3;background:#22303f;border:1px solid #33465c;border-radius:999px;padding:8px 11px;text-decoration:none;font-size:13px;font-weight:650}
+  .card{border-radius:14px;padding:12px;margin:10px 0}.card>h2{margin:0}.sectionToggle{width:100%;min-height:48px;margin:0;text-align:left;background:transparent;color:#e6edf3;padding:4px 2px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  .cardBody{padding-top:8px}.card.collapsed .cardBody{display:none}.chev{color:#9da7b1}
+  .privacy,.warn{min-height:48px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:11px 12px;border-radius:12px;line-height:1.35}
+  .helper{margin:8px 0;border:1px solid #2b333d;border-radius:10px;padding:8px 10px;background:#10151c}.helper summary{font-style:normal;font-weight:650;color:#c9d4df}.helper .helperBody{font-style:italic;color:#9da7b1;font-size:13.5px;padding-top:7px}
+  button{min-height:48px;padding:11px 12px;border-radius:10px}.btnrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.btnrow button{width:100%;min-width:0;height:100%}
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr)}.tabs button{margin:0;min-width:0}
+  .row{padding:9px;margin:8px 0;border-radius:12px;min-height:104px}.rowhead{min-height:40px}.rowhead button.small{flex:0 0 44px;min-height:40px;padding:8px 4px}
+  .addonName{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}.urlLine{display:flex;align-items:center;gap:7px;margin-top:7px}.urlHost{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#9da7b1;font-family:ui-monospace,monospace;font-size:12.5px;background:#0d1117;border:1px solid #2b333d;border-radius:9px;padding:10px}
+  .urlLine button{flex:0 0 76px;min-height:40px;margin:0;padding:8px 5px;font-size:13px}.nameInput{padding:10px;font-size:15px}
+  #copyManifestRows .row{min-height:58px;display:flex;align-items:center}#copyManifestRows .rowhead{width:100%}#copyManifestRows button{flex:0 0 104px}
+  #log{max-height:300px;overflow:auto}.topLink{display:inline-block;margin-top:10px;color:#79b8ff;text-decoration:none;font-size:13px;font-weight:650}
+  input,select{min-height:48px} label{margin-top:9px}
+  @media(max-width:520px){body{padding:9px}.summaryGrid{grid-template-columns:repeat(3,1fr);gap:6px}.summaryGrid div{padding:7px}.btnrow{grid-template-columns:repeat(2,minmax(0,1fr))}button{font-size:14.5px}.card{padding:10px}}
+  #stRows .row,#arcRows .row{min-height:58px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #stRows button,#arcRows button{width:48px;flex:0 0 48px;min-height:42px;margin:0;padding:8px 4px}
+  #stRows span,#arcRows span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.3</span></div>
-
+<div class="sub">Nuvio, Stremio and ArcTV account tool. <span class="dim">tool v2.10.0</span></div>
+<section class="summary" id="top" aria-label="Summary"><div class="summaryGrid">
+<div><b id="summaryProfile">Not signed in</b><span>Profile</span></div>
+<div><b id="summaryAddons">0 addons</b><span>Nuvio addons</span></div>
+<div><b>Shared home</b><span>Latest World fix</span></div>
+</div><nav class="jump" aria-label="Jump to">
+<a href="#loginCard">Sign in</a><a href="#profilesCard">Profiles</a><a href="#homeCard">Home</a><a href="#addonsCard">Addons</a><a href="#pluginsCard">Plugins</a><a href="#cloneCard">Clone</a><a href="#backupCard">Backup</a><a href="#stremioCard">Stremio</a><a href="#arcCard">ArcTV</a><a href="#logCard">Log</a>
+</nav></section>
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
 <div class="tabs"><button id="tabNuvio" class="active">🎬 Nuvio</button><button id="tabStremio" class="secondary">🟣 Stremio</button><button id="tabArc" class="secondary">🌈 ArcTV</button></div>
@@ -69,7 +98,7 @@
 </div>
 
 <div id="mainArea" class="hidden">
-  <div class="card">
+  <div class="card" id="profilesCard">
     <h2>👤 Profiles</h2>
     <div id="accountLine" class="dim" style="font-size:14px"></div>
     <label for="profilePicker">Selected profile</label>
@@ -108,7 +137,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="homeCard">
     <h2>🏠 Home layout + Collections</h2>
     <div class="dim" style="font-size:14px">Pulls the selected profile's home catalog settings and collections exactly as stored on the server, so their order and shape can be inspected. Home layout is probed per platform value, since which values hold data is not documented; every probe outcome lands in the Log. Writes in this card are guarded: Latest-first collections reorder, and World collections redo plus 8 Latest home rows. Each pulls fresh, shows the plan in the Log, asks inline before pushing, verifies by pulling again, and keeps Undo.</div>
     <div class="btnrow">
@@ -138,6 +167,18 @@
       <div class="warn" id="undoWorldRedoConfirmText"></div>
       <div class="btnrow"><button id="undoWorldRedoYesBtn" class="danger">Yes, undo World redo</button><button id="undoWorldRedoNoBtn" class="secondary">Cancel</button></div>
     </div>
+    <div class="btnrow">
+      <button id="sharedLatestBtn">🏠 Fix shared home: World + Latest 8</button>
+      <button id="undoSharedLatestBtn" class="secondary hidden" disabled>↩️ Undo shared home fix</button>
+    </div>
+    <div id="sharedLatestConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="sharedLatestConfirmText"></div>
+      <div class="btnrow"><button id="sharedLatestYesBtn">Yes, push shared home</button><button id="sharedLatestNoBtn" class="secondary">Cancel</button></div>
+    </div>
+    <div id="undoSharedLatestConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="undoSharedLatestConfirmText"></div>
+      <div class="btnrow"><button id="undoSharedLatestYesBtn" class="danger">Yes, undo shared home</button><button id="undoSharedLatestNoBtn" class="secondary">Cancel</button></div>
+    </div>
     <div id="undoReorderConfirmBox" class="hidden" style="margin-top:12px">
       <div class="warn" id="undoReorderConfirmText"></div>
       <div class="btnrow">
@@ -150,7 +191,7 @@
     <div id="reorderResults"></div>
   </div>
 
-  <div class="card">
+  <div class="card" id="addonsCard">
     <h2>🧩 Addons <span id="addonsDirty" class="dirty"></span></h2>
     <h3>📋 Copy manifest URLs</h3>
     <div class="dim" style="font-size:14px">Selected profile, in order. Only each addon name and host show here. <b>Copy URL</b> puts that addon's exact stored URL on your clipboard, ready to paste into another app or browser tab. The URL itself is never displayed or logged by this section. <b>Copy all as markdown</b> copies the whole numbered list to the clipboard only.</div>
@@ -161,7 +202,7 @@
     <label for="newAddonName">New addon name</label>
     <input id="newAddonName" type="text" placeholder="Addon name">
     <label for="newAddonUrl">New addon URL</label>
-    <input id="newAddonUrl" type="text" placeholder="https://…">
+    <input id="newAddonUrl" type="password" autocomplete="off" placeholder="https://…">
     <div class="btnrow">
       <button id="addAddonBtn" class="secondary">＋ Add addon (local)</button>
       <button id="pushAddonsBtn">⬆️ Push addons</button>
@@ -179,13 +220,13 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card" id="pluginsCard">
     <h2>🔌 Plugins <span id="pluginsDirty" class="dirty"></span></h2>
     <div id="pluginsRows"></div>
     <label for="newPluginName">New plugin name</label>
     <input id="newPluginName" type="text" placeholder="Plugin name">
     <label for="newPluginUrl">New plugin URL</label>
-    <input id="newPluginUrl" type="text" placeholder="https://…">
+    <input id="newPluginUrl" type="password" autocomplete="off" placeholder="https://…">
     <div class="btnrow">
       <button id="addPluginBtn" class="secondary">＋ Add plugin (local)</button>
       <button id="pushPluginsBtn">⬆️ Push plugins</button>
@@ -194,7 +235,7 @@
     <div class="warn" style="margin-top:12px">⚠️ Same rules as addons: local until pushed, complete list on push, verified by a pull afterwards, and the push aborts if the server list moved since you loaded it.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="cloneCard">
     <h2>👥 Clone a profile</h2>
     <label for="cloneSource">Copy addons &amp; plugins from</label>
     <select id="cloneSource"></select>
@@ -204,7 +245,7 @@
     <div class="warn" style="margin-top:12px">⚠️ Clone pushes the <b>complete profiles list</b> (existing profiles exactly as pulled, plus the new one, full replace), then pushes the source profile's complete addon and plugin lists into the new profile, then re-pulls everything and verifies the new profile exists with matching counts. Max 6 profiles per account.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="backupCard">
     <h2>💾 Backup &amp; restore</h2>
     <div class="btnrow">
       <button id="backupLocalBtn" class="secondary">⬇️ Backup addons + plugins (JSON)</button>
@@ -239,7 +280,7 @@
   <div id="stArea" class="hidden">
     <div id="stRows"></div>
     <label for="stNewUrl">Install addon by manifest URL</label>
-    <input id="stNewUrl" type="text" placeholder="https://…/manifest.json">
+    <input id="stNewUrl" type="password" autocomplete="off" placeholder="https://…/manifest.json">
     <div class="btnrow">
       <button id="stInstallBtn" class="secondary">＋ Install (local)</button>
       <button id="stPushBtn">⬆️ Push to Stremio</button>
@@ -286,7 +327,7 @@
   <div id="arcArea" class="hidden">
     <div id="arcRows"></div>
     <label for="arcNewUrl">Install addon by manifest URL</label>
-    <input id="arcNewUrl" type="text" placeholder="https://…/manifest.json">
+    <input id="arcNewUrl" type="password" autocomplete="off" placeholder="https://…/manifest.json">
     <div class="btnrow">
       <button id="arcInstallBtn" class="secondary">＋ Install (local)</button>
       <button id="arcPushBtn">⬆️ Push to ArcTV</button>
@@ -316,8 +357,7 @@
 </div>
 </div>
 
-<h3>Log</h3>
-<div id="log">waiting…</div>
+<div class="card" id="logCard"><h2>🧾 Log</h2><div id="log">waiting…</div></div>
 
 <script>
 const API = 'https://api.nuvio.tv';
@@ -586,6 +626,7 @@ async function signIn() {
     S.profiles = profiles;
     log(profiles.length + ' profile(s) on this account');
     $('accountLine').textContent = 'Signed in as ' + (user.email || email) + ' · ' + profiles.length + ' profile(s)';
+    const sp=$('summaryProfile'); if(sp)sp.textContent=(profiles[0]&&(profiles[0].name||profiles[0].profile_name))||'Signed in';
     $('loginCard').classList.add('hidden');
     $('mainArea').classList.remove('hidden');
     $('loginMsg').innerHTML = '<span class="ok">✅ signed in</span>';
@@ -685,6 +726,7 @@ function renderCopyManifestUrls() {
   const box = $('copyManifestRows');
   if (!box) return;
   const list = currentAddonRows();
+  const sum=$('summaryAddons'); if(sum)sum.textContent=list.length+' addons';
   const allBtn = $('copyAllManifestMdBtn');
   if (allBtn) allBtn.disabled = !list.length;
   if (!list.length) { box.innerHTML = '<div class="dim">Sign in and load a profile first.</div>'; return; }
@@ -731,23 +773,27 @@ function renderSection(kind) {
       '<div class="warn hidden" data-cfbox style="margin-top:8px"><span data-cfmsg></span>' +
       '<div class="btnrow"><button class="small danger" data-cf="yes">Yes, remove</button>' +
       '<button class="small secondary" data-cf="no">Cancel</button></div></div>';
-    h += '<label>name</label><input type="text" data-f="name" value="' + esc(row.name || '') + '">';
-    h += '<label>url</label><input type="text" data-f="url" value="' + esc(row.url || '') + '">';
+    h += '<label>name</label><input class="nameInput" type="text" data-f="name" value="' + esc(row.name || '') + '">';
+    h += '<div class="urlLine"><span class="urlHost" title="URL hidden">🔒 ' + esc(manifestHost(row.url)) + ' · ' + String(row.url||'').length + ' chars</span>' +
+      '<button type="button" class="small secondary" data-act="copyurl">📋 Copy</button>' +
+      '<button type="button" class="small secondary" data-act="editurl">✏️ Edit</button></div>' +
+      '<label class="hidden" data-urllabel>url, editing reveals the full value</label>' +
+      '<input class="hidden" type="password" autocomplete="off" data-f="url" value="' + esc(row.url || '') + '">';
     if (kind === 'addons' && isTorrentio(row)) {
       const cur = getSizefilter(row.url);
-      h += '<div class="torbox">🎯 <b>Torrentio size cap</b><br>current cap: <b>' + (cur === null ? 'none set' : esc(cur)) + '</b>' +
+      h += '<details class="helper"><summary>🎯 Torrentio preset</summary><div class="torbox">🎯 <b>Torrentio size cap</b><br>current cap: <b>' + (cur === null ? 'none set' : esc(cur)) + '</b>' +
         '<div class="mono dim" style="margin:4px 0">' + esc(maskUrl(row.url)) + '</div>' +
         '<input type="number" data-tgb value="40" min="1" max="1000"> GB ' +
-        '<button class="small" data-act="setcap">Set cap (local)</button></div>';
+        '<button class="small" data-act="setcap">Set cap (local)</button></div></details>';
     }
     if (kind === 'addons' && isComet(row)) {
       const cfg = decodeCometConfig(row.url);
       if (!cfg) {
-        h += '<div class="torbox">☄️ <b>Comet settings</b><br><span class="bad">config could not be decoded</span></div>';
+        h += '<details class="helper"><summary>☄️ Comet preset</summary><div class="torbox">☄️ <b>Comet settings</b><br><span class="bad">config could not be decoded</span></div></details>';
       } else {
         const svc = Array.isArray(cfg.debridServices) ? cfg.debridServices.map(s => esc((s && s.service) || '?')).join(', ') : '';
         const ms = (typeof cfg.maxSize === 'number' && cfg.maxSize > 0) ? cfg.maxSize : 0;
-        h += '<div class="torbox">☄️ <b>Comet settings</b><br>' +
+        h += '<details class="helper"><summary>☄️ Comet preset</summary><div class="torbox">☄️ <b>Comet settings</b><br>' +
           'debrid: <b>' + (svc || 'none set') + '</b>' +
           ' · max size: <b>' + (ms === 0 ? 'no limit' : esc(fmtGB(ms))) + '</b>' +
           ' · cached only: <b>' + (cfg.cachedOnly ? 'on' : 'off') + '</b>' +
@@ -755,7 +801,7 @@ function renderSection(kind) {
           '<div style="margin-top:6px"><input type="number" data-cgb value="40" min="0" max="1000"> GB ' +
           '<label class="chk"><input type="checkbox" data-ccached' + (cfg.cachedOnly ? ' checked' : '') + '> cached only</label> ' +
           '<label class="chk"><input type="checkbox" data-cdedupe' + (cfg.deduplicateStreams ? ' checked' : '') + '> dedupe streams</label></div>' +
-          '<div style="margin-top:6px"><button class="small" data-act="cometapply">Apply Comet settings (local)</button></div></div>';
+          '<div style="margin-top:6px"><button class="small" data-act="cometapply">Apply Comet settings (local)</button></div></div></details>';
       }
     }
     h += '</div>';
@@ -768,6 +814,16 @@ function wireRow(kind, rowEl, i) {
   const row = list[i];
   rowEl.querySelector('[data-f="name"]').addEventListener('input', e => { row.name = e.target.value; markDirty(kind); });
   rowEl.querySelector('[data-f="url"]').addEventListener('input', e => { row.url = e.target.value; markDirty(kind); });
+  const copyUrlBtn=rowEl.querySelector('[data-act="copyurl"]');
+  if(copyUrlBtn)copyUrlBtn.addEventListener('click',async()=>{await copyManifestText(String(row.url||''),(row.name||kind)+' URL');});
+  const editUrlBtn=rowEl.querySelector('[data-act="editurl"]');
+  if(editUrlBtn)editUrlBtn.addEventListener('click',()=>{
+    const input=rowEl.querySelector('[data-f="url"]'), lab=rowEl.querySelector('[data-urllabel]');
+    const showing=!input.classList.contains('hidden');
+    input.classList.toggle('hidden',showing); lab.classList.toggle('hidden',showing);
+    input.type=showing?'password':'text'; editUrlBtn.textContent=showing?'✏️ Edit':'🙈 Hide';
+    if(!showing)input.focus(); else renderSection(kind);
+  });
   rowEl.querySelector('[data-f="enabled"]').addEventListener('change', e => { row.enabled = e.target.checked; markDirty(kind); });
   rowEl.querySelector('[data-act="up"]').addEventListener('click', () => {
     if (i <= 0) return;
@@ -1378,6 +1434,9 @@ function setLayoutButtons(disabled) {
   $('pullCollectionsBtn').disabled = disabled;
   $('reorderCollectionsBtn').disabled = disabled;
   $('worldRedoBtn').disabled = disabled;
+  const sb=$('sharedLatestBtn'); if(sb)sb.disabled=disabled;
+  const canSharedUndo=!!(sharedUndo&&sharedUndo.idx===S.sel);
+  const ub=$('undoSharedLatestBtn'); if(ub){ub.classList.toggle('hidden',!canSharedUndo);ub.disabled=disabled||!canSharedUndo;}
   const canWorldUndo = !!(worldUndo && worldUndo.idx === S.sel);
   $('undoWorldRedoBtn').classList.toggle('hidden', !canWorldUndo);
   $('undoWorldRedoBtn').disabled = disabled || !canWorldUndo;
@@ -1722,6 +1781,120 @@ async function undoWorldRedo(){
   finally{setLayoutButtons(false);}
 }
 
+
+/* ---------- Shared home Latest World fix v2.10.0 ---------- */
+let sharedPending=null, sharedUndo=null;
+function isAioMetadataItem(i){return /aio[-_]?metadata/i.test(String((i&&i.addon_id)||''));}
+function isLatestWorldItem(i){return /^world_(zh|ko|ja|es)_latest_(series|movies)$/.test(String((i&&i.catalog_id)||''));}
+function collectionItem(col,existing){
+  if(existing){const x=deep(existing);x.enabled=true;x.is_collection=true;x.collection_id=col.id;x.custom_title=x.custom_title||col.title;return x;}
+  return {type:'collection',order:0,enabled:true,addon_id:'',catalog_id:'',custom_title:col.title,collection_id:col.id,is_collection:true};
+}
+function buildSharedLatest(collections,settings){
+  const cols=deep(collections), out=deep(settings);
+  const world=cols.find(c=>c&&c.title==='World'), streaming=cols.find(c=>c&&c.title==='Streaming');
+  if(!world||!streaming)throw new Error('World or Streaming collection missing, nothing pushed');
+  const folders={};(world.folders||[]).forEach(f=>{folders[f.title]=f;});
+  const latest=[];
+  for(const [title,code] of WORLD_KEEP){
+    const folder=folders[title]||(title==='Spanish / Dominican'?folders['Spanish']:null);
+    if(!folder)throw new Error('World folder missing: '+title);
+    const sources=folder.catalogSources||folder.sources||[];
+    for(const [type,suffix,label] of [['series','series','Shows'],['movie','movies','Movies']]){
+      const catalogId='world_'+code+'_latest_'+suffix;
+      const src=sources.find(x=>x&&(x.catalogId===catalogId||x.catalog_id===catalogId));
+      if(!src)throw new Error('Latest catalog missing in '+title+': '+catalogId);
+      latest.push({type:type,order:0,enabled:true,addon_id:src.addonId||src.addon_id,catalog_id:catalogId,custom_title:'Latest '+title+' '+label,collection_id:'',is_collection:false});
+    }
+  }
+  const items=(Array.isArray(out.items)?out.items:[]).slice().sort((a,b)=>(a.order||0)-(b.order||0));
+  const worldExisting=items.find(i=>i&&(i.collection_id===world.id||((i.is_collection||i.type==='collection')&&i.custom_title==='World')));
+  const streamingExisting=items.find(i=>i&&(i.collection_id===streaming.id||((i.is_collection||i.type==='collection')&&i.custom_title==='Streaming')));
+  const intentional=[],disabledOther=[],queuedAio=[];
+  for(const raw of items){
+    if(raw===worldExisting||raw===streamingExisting||isLatestWorldItem(raw))continue;
+    const i=deep(raw);
+    if(i.collection_id===world.id||i.collection_id===streaming.id)continue;
+    if(isAioMetadataItem(i)){i.enabled=false;queuedAio.push(i);}
+    else if(i.enabled)intentional.push(i);
+    else disabledOther.push(i);
+  }
+  const first=intentional.length?[intentional[0]]:[];
+  const rest=intentional.slice(1);
+  const merged=[...first,collectionItem(world,worldExisting),...latest,collectionItem(streaming,streamingExisting),...rest,...disabledOther,...queuedAio];
+  merged.forEach((i,n)=>{i.order=n;});
+  out.items=merged;
+  return {settings:out,counts:{before:items.length,after:merged.length,intentional:intentional.length,disabledOther:disabledOther.length,queuedAio:queuedAio.length,latest:latest.length}};
+}
+async function pullSharedState(idx){
+  const cp=await req('/rest/v1/rpc/sync_pull_collections',{method:'POST',body:{p_profile_id:idx}});
+  const hp=await req('/rest/v1/rpc/sync_pull_home_catalog_settings',{method:'POST',body:{p_platform:'shared',p_profile_id:idx}});
+  const collections=collectionsFromPayload(cp),home=homeFromPayload(hp);
+  if(!collections||!home)throw new Error('unexpected collections/shared home payload shape, nothing pushed');
+  return {collections:collections,home:home,cp:cp,hp:hp};
+}
+async function pushSharedHomeRpc(idx,settings){
+  const origin=await ensureOriginId();
+  return await req('/rest/v1/rpc/sync_push_home_catalog_settings',{method:'POST',body:{p_origin_client_id:origin,p_platform:'shared',p_profile_id:idx,p_settings_json:settings}});
+}
+function sharedPlanLines(settings){
+  return settings.items.map((i,n)=>(n+1)+'. '+(i.enabled?'✅':'⏸️')+' '+(i.custom_title||i.catalog_id||i.collection_id||i.type||'row'));
+}
+async function startSharedLatest(){
+  const idx=S.sel;if(idx==null)return;
+  sharedPending=null;setLayoutButtons(true);let gate=false;
+  try{
+    log('shared home fix: pulling collections + shared home fresh profile '+idx);
+    const before=await pullSharedState(idx);
+    if(idx!==S.sel)return;
+    downloadJson('nuvio-shared-home-backup-profile-'+idx+'.json',{profile_id:idx,platform:'shared',collections:before.cp,home:before.hp});
+    log('shared home fix: fresh backup downloaded, '+before.home.items.length+' shared rows before');
+    const built=buildSharedLatest(before.collections,before.home);
+    sharedPending={idx:idx,before:before,after:built};
+    const c=built.counts;
+    $('sharedLatestConfirmText').innerHTML='⚠️ Push complete shared home profile '+idx+'?<br><br>Order: first intentional row, <b>World</b>, <b>Latest Chinese/Korean/Japanese/Spanish-Dominican Shows+Movies (8)</b>, <b>Streaming</b>, remaining intentional rows, disabled rows, then <b>'+c.queuedAio+' AIOMetadata queued rows disabled</b>. Rows '+c.before+' → '+c.after+', intentional preserved '+c.intentional+'. Backup downloaded. Undo kept.';
+    log('shared home plan: '+sharedPlanLines(built.settings).join(' | '));
+    sharedGate.show();gate=true;
+  }catch(e){log('shared home fix error planning: '+e.message+'; nothing pushed');}
+  finally{if(!gate)setLayoutButtons(false);}
+}
+function cancelSharedLatest(){sharedGate.hide();sharedPending=null;log('shared home fix cancelled, nothing pushed');setLayoutButtons(false);}
+async function pushSharedLatest(){
+  const pending=sharedPending;if(!pending||pending.idx!==S.sel){sharedPending=null;setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    const fresh=await pullSharedState(pending.idx);
+    if(JSON.stringify(fresh.home)!==JSON.stringify(pending.before.home))throw new Error('shared home changed since planning, aborted, nothing pushed');
+    log('shared home fix: pushing complete shared settings');
+    await pushSharedHomeRpc(pending.idx,pending.after.settings);
+    sharedUndo={idx:pending.idx,before:pending.before,after:pending.after};
+    sharedPending=null;
+    const actual=await pullSharedState(pending.idx);
+    const ok=JSON.stringify(actual.home.items)===JSON.stringify(pending.after.settings.items);
+    log('shared home verify '+(ok?'✅':'❌')+' '+actual.home.items.length+' rows: '+sharedPlanLines(actual.home).join(' | '));
+    downloadJson('nuvio-shared-home-after-profile-'+pending.idx+'.json',{profile_id:pending.idx,platform:'shared',home:actual.hp});
+  }catch(e){log('shared home fix FAILED: '+e.message+'; Undo available if push landed');}
+  finally{setLayoutButtons(false);}
+}
+function startUndoSharedLatest(){
+  if(!sharedUndo||sharedUndo.idx!==S.sel)return;
+  $('undoSharedLatestConfirmText').innerHTML='⚠️ Undo shared home fix profile '+sharedUndo.idx+'? Pushes exact pre-change shared settings back, then verifies.';
+  setLayoutButtons(true);undoSharedGate.show();
+}
+function cancelUndoSharedLatest(){undoSharedGate.hide();log('shared home undo cancelled');setLayoutButtons(false);}
+async function undoSharedLatest(){
+  const undo=sharedUndo;if(!undo||undo.idx!==S.sel){setLayoutButtons(false);return;}
+  setLayoutButtons(true);
+  try{
+    await pushSharedHomeRpc(undo.idx,undo.before.home);
+    const actual=await pullSharedState(undo.idx);
+    const ok=JSON.stringify(actual.home)===JSON.stringify(undo.before.home);
+    log('shared home undo verify '+(ok?'✅ exact restore':'❌ mismatch, Undo stays available'));
+    if(ok)sharedUndo=null;
+  }catch(e){log('shared home undo FAILED: '+e.message);}
+  finally{setLayoutButtons(false);}
+}
+
 /* ---------- PenguPlay clipboard fix v2.9.2 ---------- */
 let penguPending=null, penguUndo=null;
 function penguNormalize(raw){
@@ -1883,6 +2056,14 @@ const undoWorldGate = makeInlineGate('undoWorldRedo', $('undoWorldRedoConfirmBox
 $('undoWorldRedoBtn').addEventListener('click', startUndoWorldRedo);
 $('undoWorldRedoYesBtn').addEventListener('click', () => { undoWorldGate.hide(); undoWorldRedo(); });
 $('undoWorldRedoNoBtn').addEventListener('click', cancelUndoWorldRedo);
+const sharedGate = makeInlineGate('sharedLatest', $('sharedLatestConfirmBox'), $('sharedLatestBtn'));
+$('sharedLatestBtn').addEventListener('click', () => startSharedLatest());
+$('sharedLatestYesBtn').addEventListener('click', () => { sharedGate.hide(); pushSharedLatest(); });
+$('sharedLatestNoBtn').addEventListener('click', cancelSharedLatest);
+const undoSharedGate = makeInlineGate('undoSharedLatest', $('undoSharedLatestConfirmBox'), $('undoSharedLatestBtn'));
+$('undoSharedLatestBtn').addEventListener('click', startUndoSharedLatest);
+$('undoSharedLatestYesBtn').addEventListener('click', () => { undoSharedGate.hide(); undoSharedLatest(); });
+$('undoSharedLatestNoBtn').addEventListener('click', cancelUndoSharedLatest);
 const penguGate = makeInlineGate('penguFix', $('penguConfirmBox'), $('penguClipboardBtn'));
 $('penguClipboardBtn').addEventListener('click', () => startPenguFix());
 $('copyAllManifestMdBtn').addEventListener('click', () => copyAllManifestMarkdown());
@@ -2185,6 +2366,44 @@ $('arcLibraryBtn').onclick=async()=>{try{const [w,c,h]=await Promise.all([arcReq
  $('arcLibRows').innerHTML=rows.map(x=>'<div>'+esc(x.title||x.name||x.contentId||x.id||'')+' <span class="dim">'+esc(x.contentType||x.type||'')+'</span></div>').join('');
  }catch(e){$('arcLibSummary').textContent='❌ '+e.message;}};
 $('arcLibBackupBtn').onclick=()=>{const b=new Blob([JSON.stringify(arcLib,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='arctv-library-backup.json';a.click();};
+
+/* ---------- Uniform mobile UI v2.10.0 ---------- */
+function initUniformUi(){
+  document.querySelectorAll('.privacy,.card .dim').forEach((el,n)=>{
+    const text=(el.textContent||'').trim();
+    if(text.length<90||el.closest('.helper'))return;
+    const d=document.createElement('details');d.className='helper';
+    const sum=document.createElement('summary');
+    sum.textContent=el.classList.contains('privacy')?'🔒 How this page works':'ℹ️ Details';
+    const body=document.createElement('div');body.className='helperBody';body.innerHTML=el.innerHTML;
+    d.appendChild(sum);d.appendChild(body);el.replaceWith(d);
+  });
+  const openByDefault=new Set(['loginCard','profilesCard','homeCard','addonsCard','stremioCard','arcCard','logCard']);
+  document.querySelectorAll('.card').forEach(card=>{
+    const h=card.querySelector(':scope > h2');
+    if(!h||card.dataset.uiReady)return;
+    card.dataset.uiReady='1';
+    const body=document.createElement('div');body.className='cardBody';
+    let node=h.nextSibling;
+    while(node){const next=node.nextSibling;body.appendChild(node);node=next;}
+    const btn=document.createElement('button');btn.type='button';btn.className='sectionToggle';
+    btn.innerHTML='<span>'+h.innerHTML+'</span><span class="chev">▾</span>';
+    h.replaceWith(btn);card.appendChild(body);
+    const setOpen=open=>{card.classList.toggle('collapsed',!open);btn.setAttribute('aria-expanded',open?'true':'false');btn.querySelector('.chev').textContent=open?'▾':'▸';};
+    setOpen(openByDefault.has(card.id));
+    btn.addEventListener('click',()=>setOpen(card.classList.contains('collapsed')));
+    const top=document.createElement('a');top.href='#top';top.className='topLink';top.textContent='↑ Back to top';body.appendChild(top);
+  });
+  document.querySelectorAll('.jump a').forEach(a=>{
+    a.addEventListener('click',()=>{
+      const target=document.querySelector(a.getAttribute('href'));
+      if(target&&target.classList.contains('collapsed')){
+        const btn=target.querySelector('.sectionToggle');if(btn)btn.click();
+      }
+    });
+  });
+}
+initUniformUi();
 
 </script>
 </body>
