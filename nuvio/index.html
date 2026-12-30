@@ -53,7 +53,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.8.0</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.0</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -163,6 +163,15 @@
       <button id="undoAddonsBtn" class="secondary" disabled>↩️ Undo addons</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits are <b>local</b> until you push. Push re-saves this profile's <b>complete</b> addon list (full replace on the server), then pulls it back and verifies the count. Before pushing, the page re-checks the server: if the list changed since you loaded it, the push aborts instead of overwriting.</div>
+    <div class="btnrow">
+      <button id="penguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
+      <button id="undoPenguBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
+    </div>
+    <div class="dim" style="font-size:14px">First on pengu.uk signed in: Copy Addon URL. Then click the button here, browser asks clipboard permission once. The personal URL is never shown in the Log, only host, length, manifest name, catalog count, and stream test counts. It replaces PenguPlay in place, order of every other addon preserved, backup downloaded first, verify pull after. If clipboard read is denied, paste the URL into New addon URL above and click the button again, it reads that field instead.</div>
+    <div id="penguConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="penguConfirmText"></div>
+      <div class="btnrow"><button id="penguYesBtn">Yes, replace PenguPlay in place</button><button id="penguNoBtn" class="secondary">Cancel</button></div>
+    </div>
   </div>
 
   <div class="card">
@@ -1635,6 +1644,88 @@ async function undoWorldRedo(){
   finally{setLayoutButtons(false);}
 }
 
+/* ---------- PenguPlay clipboard fix v2.9.0 ---------- */
+let penguPending=null, penguUndo=null;
+function penguNormalize(raw){
+  let u=(raw||'').trim();
+  const m=u.match(/https:\/\/[^\s"'<>]+/); if(m)u=m[0];
+  u=u.replace(/\/+$/,'');
+  if(!/^https:\/\/pengu\.uk\//.test(u)) throw new Error('clipboard text is not a pengu.uk https URL, nothing pushed');
+  if(u==='https://pengu.uk'||u==='https://pengu.uk/manifest.json') throw new Error('that is the public unauthenticated PenguPlay URL, copy the personal URL from pengu.uk signed in first');
+  return u.endsWith('/manifest.json')?u:u+'/manifest.json';
+}
+async function penguStreamTest(base){
+  const tests=[['Dune Part Two','/stream/movie/tt15239678.json'],['Ozark S1E8','/stream/series/tt5071412:1:8.json']];
+  const out=[];
+  for(const [label,path] of tests){
+    try{
+      const r=await fetch(base+path); const j=await r.json();
+      const streams=(j&&j.streams)||[];
+      const signin=streams.length===1&&/sign in/i.test(streams[0].title||streams[0].name||'');
+      out.push({label:label,count:streams.length,signin:signin});
+      log('pengu stream test '+label+': '+streams.length+' streams'+(signin?' ❌ sign-in placeholder only':' ✅'));
+    }catch(e){out.push({label:label,count:-1,signin:false});log('pengu stream test '+label+' failed: '+e.message);}
+  }
+  return out;
+}
+async function startPenguFix(){
+  const idx=S.sel; if(idx==null){log('pengu fix: sign in and select a profile first');return;}
+  penguPending=null;
+  try{
+    let raw='';
+    try{ raw=await navigator.clipboard.readText(); log('pengu fix: clipboard read ok, '+raw.trim().length+' chars'); }
+    catch(e){ raw=$('newAddonUrl').value; log('pengu fix: clipboard read denied ('+e.message+'), using New addon URL field instead'); }
+    const manifestUrl=penguNormalize(raw);
+    const base=manifestUrl.replace(/\/manifest\.json$/,'');
+    log('pengu fix: personal URL host pengu.uk, length '+manifestUrl.length+', value hidden');
+    const r=await fetch(manifestUrl); if(!r.ok)throw new Error('manifest HTTP '+r.status);
+    const manifest=await r.json();
+    log('pengu manifest: '+(manifest.name||'?')+' v'+(manifest.version||'?')+', catalogs '+((manifest.catalogs||[]).length)+', resources '+((manifest.resources||[]).map(x=>x.name||x).join(',')));
+    if(manifest.id!=='com.penguplay')throw new Error('manifest id is not com.penguplay, nothing pushed');
+    const tests=await penguStreamTest(base);
+    if(tests.some(t=>t.signin))throw new Error('stream test still returns sign-in placeholder, URL is not authenticated, nothing pushed');
+    const before=await pullAddons(idx);
+    const pos=before.findIndex(a=>/pengu/i.test((a.name||'')+' '+(a.url||'')));
+    if(pos<0)throw new Error('no PenguPlay addon found in profile '+idx+', nothing pushed');
+    log('pengu fix plan: replace PenguPlay at #'+(pos+1)+' of '+before.length+', order preserved: '+before.map(a=>a.name).join(' | '));
+    penguPending={idx:idx,before:before,pos:pos,url:base,manifest:manifest};
+    $('penguConfirmText').innerHTML='⚠️ Replace PenguPlay at <b>#'+(pos+1)+' of '+before.length+'</b> profile '+idx+' with the authenticated clipboard URL?<br><br>Every other addon and the full order stay exactly as pulled. A backup JSON downloads first. Verify pull after push. Undo kept.';
+    penguGate.show();
+  }catch(e){log('pengu fix error: '+e.message);}
+}
+async function pushPenguFix(){
+  const p=penguPending; if(!p||p.idx!==S.sel)return;
+  try{
+    const remote=await pullAddons(p.idx);
+    if(remote.length!==p.before.length||remote.map(a=>a.name).join('|')!==p.before.map(a=>a.name).join('|'))
+      throw new Error('server addon list moved since plan, reload and retry, nothing pushed');
+    downloadJson('nuvio-addons-before-pengu-fix-profile-'+p.idx+'.json',remote);
+    const payload=deep(remote).map((a,i)=>{a.sort_order=i;return a;});
+    payload[p.pos].url=p.url; payload[p.pos].name=p.manifest.name||'PenguPlay'; payload[p.pos].enabled=true;
+    penguUndo={idx:p.idx,before:deep(remote)};
+    await pushAddonsRpc(p.idx,payload);
+    log('pengu fix: pushed complete list '+payload.length+' addons');
+    const check=await pullAddons(p.idx);
+    const ok=check.length===payload.length&&check.map(a=>a.name).join('|')===payload.map(a=>a.name).join('|')&&check[p.pos].url===p.url;
+    log('pengu fix verify pull '+(ok?'✅':'❌')+' '+check.length+' addons order ['+check.map(a=>a.name).join(' | ')+'] PenguPlay #'+(p.pos+1));
+    $('undoPenguBtn').classList.remove('hidden'); $('undoPenguBtn').disabled=false;
+    await loadProfileData(p.idx); renderSection('addons'); refreshDirtyLabels();
+    log('pengu fix done. Stream test instructions: open Dune Part Two or Ozark S1E8 in Nuviofy, Sources should list Torrentio and Comet plus real PenguPlay streams, no sign-in placeholder. Repeat the same clipboard URL in Stremio and ArcTV tabs to fix those players.');
+  }catch(e){log('pengu fix FAILED: '+e.message);}
+  finally{penguPending=null;}
+}
+async function undoPenguFix(){
+  if(!penguUndo||penguUndo.idx!==S.sel)return;
+  try{
+    const payload=deep(penguUndo.before).map((a,i)=>{a.sort_order=i;return a;});
+    await pushAddonsRpc(penguUndo.idx,payload);
+    const check=await pullAddons(penguUndo.idx);
+    log('pengu fix undo verify pull '+(check.length===payload.length?'✅':'❌')+' '+check.length+' addons');
+    penguUndo=null; $('undoPenguBtn').disabled=true;
+    await loadProfileData(S.sel); renderSection('addons');
+  }catch(e){log('pengu fix undo FAILED: '+e.message);}
+}
+
 /* ---------- Wiring ---------- */
 $('signInBtn').addEventListener('click', signIn);
 $('profilePicker').addEventListener('change', e => { selectProfile(parseInt(e.target.value, 10)).catch(err => log('error: ' + err.message)); });
@@ -1686,6 +1777,11 @@ const undoWorldGate = makeInlineGate('undoWorldRedo', $('undoWorldRedoConfirmBox
 $('undoWorldRedoBtn').addEventListener('click', startUndoWorldRedo);
 $('undoWorldRedoYesBtn').addEventListener('click', () => { undoWorldGate.hide(); undoWorldRedo(); });
 $('undoWorldRedoNoBtn').addEventListener('click', cancelUndoWorldRedo);
+const penguGate = makeInlineGate('penguFix', $('penguConfirmBox'), $('penguClipboardBtn'));
+$('penguClipboardBtn').addEventListener('click', () => startPenguFix());
+$('penguYesBtn').addEventListener('click', () => { penguGate.hide(); pushPenguFix(); });
+$('penguNoBtn').addEventListener('click', () => { penguGate.hide(); penguPending=null; log('pengu fix cancelled, nothing pushed'); });
+$('undoPenguBtn').addEventListener('click', () => undoPenguFix());
 
 // Stremio section
 let stAuth=null, stAddons=[], stOriginal=null, stUndo=null;
