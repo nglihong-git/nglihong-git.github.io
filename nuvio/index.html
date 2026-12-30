@@ -53,7 +53,7 @@
 </head>
 <body>
 <h1>🎬 Nuvio Account Manager</h1>
-<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.1</span></div>
+<div class="sub">Universal tool for your Nuvio account: profiles, addons, plugins, cloning, safe profile deletion, backup and restore, plus Torrentio and Comet presets, home layout inspection, and a guarded Latest-first collections reorder. Everything runs through the official Nuvio Cloud API. <span class="dim">tool v2.9.2</span></div>
 
 <div class="privacy">🔒 <b>How this page works:</b> it runs entirely in this browser tab and talks <b>only</b> to the official Nuvio API at <span class="mono">api.nuvio.tv</span>, the same API Nuvio's own apps use. Your password goes straight from this tab to Nuvio, it is <b>never stored</b>, and the sign-in token lives only in this tab's memory. Close the tab and everything is gone.</div>
 
@@ -242,6 +242,15 @@
       <button id="stBackupBtn" class="secondary">⬇️ Backup JSON</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits local until push. Push sends complete addon collection, then pulls back and verifies count and order. If any manifest is 8KB or larger, push is blocked with a warning, trim its catalogs first.</div>
+    <div class="btnrow">
+      <button id="stPenguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
+      <button id="stPenguUndoBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
+    </div>
+    <div class="dim" style="font-size:14px">Same PenguPlay flow as Nuvio: Copy Addon URL on pengu.uk signed in, then click here. Personal URL stays hidden in the Log, only host, length, manifest, catalog count, and safe stream test details show. It fresh-pulls Stremio, replaces PenguPlay in place at its current position, preserves every other addon and order, downloads a backup first, checks the 8KB descriptor limit, pushes the complete collection, then verify-pulls. If clipboard read is denied, paste the URL into Install addon by manifest URL above and click again.</div>
+    <div id="stPenguConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="stPenguConfirmText"></div>
+      <div class="btnrow"><button id="stPenguYesBtn">Yes, replace PenguPlay in place</button><button id="stPenguNoBtn" class="secondary">Cancel</button></div>
+    </div>
     <h3>🪞 Mirror Nuvio addons to Stremio</h3>
     <div class="dim" style="font-size:14px">One tap: takes the selected Nuvio profile addon list in order, fetches each manifest, skips any over the 8KB descriptor limit with a warning, replaces the Stremio collection, then pulls back and verifies. Sign in to Nuvio above and load a profile first. Undo restores the previous Stremio list.</div>
     <div class="btnrow"><button id="stMirrorBtn">🪞 Mirror Nuvio addons to Stremio</button></div>
@@ -260,9 +269,9 @@
 <div id="viewArc" class="hidden">
 <div class="card" id="arcCard">
   <h2>🌈 ArcTV account</h2>
-  <div class="dim" style="font-size:14px">Separate ArcTV login, same account as web.arctv.org and the Fire TV app. Password never stored, token only in tab memory. Note: web.arctv.org blocks cross-site API calls (CORS + CSRF guard, verified), so for direct editing paste your Arc backend API base URL if you have it; cookie mode is attempted otherwise and will report the block plainly.</div>
+  <div class="dim" style="font-size:14px">Separate ArcTV login, same account as web.arctv.org and the Fire TV app. Password never stored, token only in tab memory. Direct backend route is preset below. Verified Dec 29, 2026: direct backend health is OK, but its CORS preflight returns no Access-Control-Allow-Origin for this page, and web.arctv.org/api has the same cross-site block plus CSRF guard. This tab attempts the direct backend and reports the exact failure plainly. If CORS blocks it, exact fallback: web.arctv.org Addons remove old PenguPlay, install the personal PenguPlay URL there, then use the Arc bridge reorder after auth upload to restore order, or run the local Arc bridge route. Browser push from this page cannot bypass CORS.</div>
   <label for="arcBase">Arc API base URL</label>
-  <input id="arcBase" type="text" value="https://web.arctv.org/api">
+  <input id="arcBase" type="text" value="https://mangotv-live-tv.onrender.com">
   <label for="arcEmail">ArcTV email</label>
   <input id="arcEmail" type="email" autocomplete="username" placeholder="you@example.com">
   <label for="arcPassword">ArcTV password</label>
@@ -280,6 +289,15 @@
       <button id="arcBackupBtn" class="secondary">⬇️ Backup JSON</button>
     </div>
     <div class="warn" style="margin-top:12px">⚠️ Edits local until push. Push upserts every addon with its sort order, deletes removed ones, then pulls back and verifies count and order. Undo restores previous list.</div>
+    <div class="btnrow">
+      <button id="arcPenguClipboardBtn">🐧 Read clipboard addon URL (PenguPlay fix)</button>
+      <button id="arcPenguUndoBtn" class="secondary hidden" disabled>↩️ Undo PenguPlay fix</button>
+    </div>
+    <div class="dim" style="font-size:14px">Same PenguPlay flow when direct backend CORS allows it: Copy Addon URL on pengu.uk signed in, sign in here with the direct backend base, then click. Personal URL stays hidden in the Log. It fresh-pulls ArcTV, replaces PenguPlay in place at its current sort position, preserves every other addon and order, downloads a backup first, upserts with sortOrder, deletes the old PenguPlay URL, then verify-pulls. If clipboard read is denied, paste the URL into Install addon by manifest URL above and click again. If sign-in or pull fails with Failed to fetch, that is the verified CORS block, use the exact fallback in the ArcTV note above.</div>
+    <div id="arcPenguConfirmBox" class="hidden" style="margin-top:12px">
+      <div class="warn" id="arcPenguConfirmText"></div>
+      <div class="btnrow"><button id="arcPenguYesBtn">Yes, replace PenguPlay in place</button><button id="arcPenguNoBtn" class="secondary">Cancel</button></div>
+    </div>
     <h3>🪞 Mirror Nuvio addons to ArcTV</h3>
     <div class="dim" style="font-size:14px">One tap: selected Nuvio profile addons in order replace ArcTV list, verified by pull-back. Sign in to Nuvio tab first.</div>
     <div class="btnrow"><button id="arcMirrorBtn">🪞 Mirror Nuvio addons to ArcTV</button></div>
@@ -1644,7 +1662,7 @@ async function undoWorldRedo(){
   finally{setLayoutButtons(false);}
 }
 
-/* ---------- PenguPlay clipboard fix v2.9.1 ---------- */
+/* ---------- PenguPlay clipboard fix v2.9.2 ---------- */
 let penguPending=null, penguUndo=null;
 function penguNormalize(raw){
   let u=(raw||'').trim();
@@ -1691,22 +1709,27 @@ async function penguStreamTest(base){
   }
   return out;
 }
+async function penguReadClipboardManifest(fallbackId,label){
+  let raw='';
+  try{ raw=await navigator.clipboard.readText(); log(label+' pengu fix: clipboard read ok, '+raw.trim().length+' chars'); }
+  catch(e){ raw=$(fallbackId).value; log(label+' pengu fix: clipboard read denied ('+e.message+'), using manifest URL field instead'); }
+  const manifestUrl=penguNormalize(raw);
+  const base=manifestUrl.replace(/\/manifest\.json$/,'');
+  log(label+' pengu fix: personal URL host pengu.uk, length '+manifestUrl.length+', value hidden');
+  const r=await fetch(manifestUrl); if(!r.ok)throw new Error('manifest HTTP '+r.status);
+  const manifest=await r.json();
+  log(label+' pengu manifest: '+(manifest.name||'?')+' v'+(manifest.version||'?')+', catalogs '+((manifest.catalogs||[]).length)+', resources '+((manifest.resources||[]).map(x=>x.name||x).join(',')));
+  if(manifest.id!=='com.penguplay')throw new Error('manifest id is not com.penguplay, nothing pushed');
+  const tests=await penguStreamTest(base);
+  if(tests.some(t=>t.signin))throw new Error('stream test still returns sign-in placeholder, URL is not authenticated, nothing pushed');
+  return {manifestUrl:manifestUrl,base:base,manifest:manifest,tests:tests};
+}
 async function startPenguFix(){
   const idx=S.sel; if(idx==null){log('pengu fix: sign in and select a profile first');return;}
   penguPending=null;
   try{
-    let raw='';
-    try{ raw=await navigator.clipboard.readText(); log('pengu fix: clipboard read ok, '+raw.trim().length+' chars'); }
-    catch(e){ raw=$('newAddonUrl').value; log('pengu fix: clipboard read denied ('+e.message+'), using New addon URL field instead'); }
-    const manifestUrl=penguNormalize(raw);
-    const base=manifestUrl.replace(/\/manifest\.json$/,'');
-    log('pengu fix: personal URL host pengu.uk, length '+manifestUrl.length+', value hidden');
-    const r=await fetch(manifestUrl); if(!r.ok)throw new Error('manifest HTTP '+r.status);
-    const manifest=await r.json();
-    log('pengu manifest: '+(manifest.name||'?')+' v'+(manifest.version||'?')+', catalogs '+((manifest.catalogs||[]).length)+', resources '+((manifest.resources||[]).map(x=>x.name||x).join(',')));
-    if(manifest.id!=='com.penguplay')throw new Error('manifest id is not com.penguplay, nothing pushed');
-    const tests=await penguStreamTest(base);
-    if(tests.some(t=>t.signin))throw new Error('stream test still returns sign-in placeholder, URL is not authenticated, nothing pushed');
+    const read=await penguReadClipboardManifest('newAddonUrl','Nuvio');
+    const base=read.base, manifest=read.manifest;
     const before=await pullAddons(idx);
     const pos=before.findIndex(a=>/pengu/i.test((a.name||'')+' '+(a.url||'')));
     if(pos<0)throw new Error('no PenguPlay addon found in profile '+idx+', nothing pushed');
@@ -1733,7 +1756,7 @@ async function pushPenguFix(){
     log('pengu fix verify pull '+(ok?'✅':'❌')+' '+check.length+' addons order ['+check.map(a=>a.name).join(' | ')+'] PenguPlay #'+(p.pos+1));
     $('undoPenguBtn').classList.remove('hidden'); $('undoPenguBtn').disabled=false;
     await loadProfileData(p.idx); renderSection('addons'); refreshDirtyLabels();
-    log('pengu fix done. Stream test instructions: open Dune Part Two or Ozark S1E8 in Nuviofy, Sources should list Torrentio and Comet plus real PenguPlay streams, no sign-in placeholder. Repeat the same clipboard URL in Stremio and ArcTV tabs to fix those players.');
+    log('pengu fix done. Stream test instructions: open Dune Part Two or Ozark S1E8 in Nuviofy, Sources should list Torrentio and Comet plus real PenguPlay streams, no sign-in placeholder. Use the same clipboard URL button in Stremio and ArcTV tabs to fix those players.');
   }catch(e){log('pengu fix FAILED: '+e.message);}
   finally{penguPending=null;}
 }
@@ -1865,6 +1888,73 @@ $('stBackupBtn').onclick=()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stremio-addons-backup.json';a.click();
 };
 
+
+/* ---------- Stremio PenguPlay clipboard fix v2.9.2 ---------- */
+let stPenguPending=null, stPenguUndo=null;
+async function stPullAddons(){
+  const c=await stApi('addonCollectionGet',{update:true,addFromURL:[]});
+  return c.addons||[];
+}
+function stAddonName(a){return (a&&a.manifest&&a.manifest.name)||(a&&a.transportUrl)||'?';}
+function stPenguIndex(list){return list.findIndex(a=>((a.manifest&&a.manifest.id)==='com.penguplay')||/pengu/i.test(stAddonName(a)+' '+(a.transportUrl||'')));}
+async function startStPenguFix(){
+  if(!stAuth){$('stMsg').textContent='⚠️ Sign in to Stremio first.';log('Stremio pengu fix: sign in first');return;}
+  stPenguPending=null;
+  try{
+    const read=await penguReadClipboardManifest('stNewUrl','Stremio');
+    const sz=new Blob([JSON.stringify(read.manifest)]).size;
+    log('Stremio pengu descriptor '+(sz/1024).toFixed(1)+'KB of 8KB limit');
+    if(sz>=8192)throw new Error('PenguPlay descriptor is 8KB or larger, Stremio would reject it, nothing pushed');
+    const before=await stPullAddons();
+    const pos=stPenguIndex(before);
+    if(pos<0)throw new Error('no PenguPlay addon found in Stremio, nothing pushed');
+    log('Stremio pengu fix plan: replace PenguPlay at #'+(pos+1)+' of '+before.length+', order preserved: '+before.map(stAddonName).join(' | '));
+    stPenguPending={before:before,pos:pos,manifestUrl:read.manifestUrl,manifest:read.manifest};
+    $('stPenguConfirmText').innerHTML='⚠️ Replace Stremio PenguPlay at <b>#'+(pos+1)+' of '+before.length+'</b> with the authenticated clipboard URL?<br><br>Every other addon and the full order stay exactly as fresh-pulled. A backup JSON downloads first. Complete collection push, then verify pull. Undo kept.';
+    stPenguGate.show();
+  }catch(e){$('stMsg').textContent='❌ PenguPlay fix: '+e.message;log('Stremio pengu fix error: '+e.message);}
+}
+async function pushStPenguFix(){
+  const p=stPenguPending; if(!p)return;
+  try{
+    const remote=await stPullAddons();
+    if(remote.length!==p.before.length||remote.map(a=>stAddonName(a)+'|'+(a.transportUrl||'')).join('\n')!==p.before.map(a=>stAddonName(a)+'|'+(a.transportUrl||'')).join('\n'))
+      throw new Error('Stremio addon list moved since plan, reload and retry, nothing pushed');
+    downloadJson('stremio-addons-before-pengu-fix.json',{exported_at:new Date().toISOString(),addons:remote});
+    const payload=deep(remote);
+    payload[p.pos]={transportUrl:p.manifestUrl,manifest:p.manifest,flags:(remote[p.pos]&&remote[p.pos].flags)||{official:false,protected:false}};
+    const over=payload.filter(a=>stSize(a)>=8192);
+    if(over.length)throw new Error('push blocked, descriptor over 8KB: '+over.map(stAddonName).join(', '));
+    stPenguUndo=deep(remote);
+    await stApi('addonCollectionSet',{addons:payload});
+    log('Stremio pengu fix: pushed complete list '+payload.length+' addons');
+    const check=await stPullAddons();
+    const ok=check.length===payload.length&&check.map(stAddonName).join('|')===payload.map(stAddonName).join('|')&&check[p.pos].transportUrl===p.manifestUrl;
+    log('Stremio pengu fix verify pull '+(ok?'✅':'❌')+' '+check.length+' addons order ['+check.map(stAddonName).join(' | ')+'] PenguPlay #'+(p.pos+1));
+    stAddons=check; stOriginal=deep(check); stRender();
+    $('stPenguUndoBtn').classList.remove('hidden'); $('stPenguUndoBtn').disabled=false;
+    $('stMsg').textContent=(ok?'🐧 PenguPlay replaced and verified at #':'⚠️ PenguPlay pushed but verify mismatch at #')+(p.pos+1)+' of '+check.length+'.';
+  }catch(e){$('stMsg').textContent='❌ PenguPlay fix failed: '+e.message;log('Stremio pengu fix FAILED: '+e.message);}
+  finally{stPenguPending=null;}
+}
+async function undoStPenguFix(){
+  if(!stPenguUndo)return;
+  try{
+    await stApi('addonCollectionSet',{addons:stPenguUndo});
+    const check=await stPullAddons();
+    const ok=check.length===stPenguUndo.length&&check.map(a=>a.transportUrl||'').join('|')===stPenguUndo.map(a=>a.transportUrl||'').join('|');
+    log('Stremio pengu fix undo verify pull '+(ok?'✅':'❌')+' '+check.length+' addons');
+    stAddons=check; stOriginal=deep(check); stRender();
+    if(ok){stPenguUndo=null;$('stPenguUndoBtn').disabled=true;}
+    $('stMsg').textContent=ok?'↩️ PenguPlay fix undone and verified.':'⚠️ Undo pushed but verify mismatch.';
+  }catch(e){$('stMsg').textContent='❌ PenguPlay undo failed: '+e.message;log('Stremio pengu fix undo FAILED: '+e.message);}
+}
+const stPenguGate=makeInlineGate('stPenguFix',$('stPenguConfirmBox'),$('stPenguClipboardBtn'));
+$('stPenguClipboardBtn').addEventListener('click',()=>startStPenguFix());
+$('stPenguYesBtn').addEventListener('click',()=>{stPenguGate.hide();pushStPenguFix();});
+$('stPenguNoBtn').addEventListener('click',()=>{stPenguGate.hide();stPenguPending=null;log('Stremio pengu fix cancelled, nothing pushed');});
+$('stPenguUndoBtn').addEventListener('click',()=>undoStPenguFix());
+
 // Stremio library, history, settings, mirror
 let stUser=null, stLibrary=[];
 function stLibRender(){
@@ -1966,6 +2056,66 @@ $('arcMirrorBtn').onclick=async()=>{try{if(typeof S==='undefined'||!S.work||!Obj
  for(const a of src){const{url,manifest}=await arcManifest(a.url);list.push({manifestUrl:url,addonId:manifest.id,name:manifest.name||a.name,manifestJson:manifest,enabled:a.enabled!==false,sortOrder:list.length,updatedAt:new Date().toISOString()});}
  arcAddons=list;await arcPushList(list,arcUndo);$('arcMsg').textContent='🪞 Mirrored and verified '+list.length+' addons to ArcTV.';
  }catch(e){$('arcMsg').textContent='❌ '+e.message;}};
+
+/* ---------- ArcTV PenguPlay clipboard fix v2.9.2 ---------- */
+let arcPenguPending=null, arcPenguUndo=null;
+function arcAddonName(a){return (a&&(a.name||a.addonId))||'?';}
+function arcPenguIndex(list){return list.findIndex(a=>a.addonId==='com.penguplay'||/pengu/i.test(arcAddonName(a)+' '+(a.manifestUrl||'')));}
+function arcPenguRouteAdvice(){
+  return 'Exact route: set Arc API base URL to https://mangotv-live-tv.onrender.com, sign in, then click Read clipboard. If that fails with Failed to fetch, direct backend CORS blocks this page, verified no Access-Control-Allow-Origin. Fallback: web.arctv.org Addons remove old PenguPlay, install personal PenguPlay URL there, then Arc bridge reorder after auth upload to restore order, or local Arc bridge route.';
+}
+async function startArcPenguFix(){
+  arcPenguPending=null;
+  try{
+    if(arcWeb())throw new Error('web.arctv.org/api cannot be used cross-site from this page. '+arcPenguRouteAdvice());
+    if(!arcToken)throw new Error('sign in to ArcTV with the direct backend base first. '+arcPenguRouteAdvice());
+    const read=await penguReadClipboardManifest('arcNewUrl','ArcTV');
+    const before=await arcLoad();
+    const pos=arcPenguIndex(before);
+    if(pos<0)throw new Error('no PenguPlay addon found in ArcTV, nothing pushed');
+    log('ArcTV pengu fix plan: replace PenguPlay at #'+(pos+1)+' of '+before.length+', sortOrder '+pos+', order preserved: '+before.map(arcAddonName).join(' | '));
+    arcPenguPending={before:deep(before),pos:pos,manifestUrl:read.manifestUrl,manifest:read.manifest};
+    $('arcPenguConfirmText').innerHTML='⚠️ Replace ArcTV PenguPlay at <b>#'+(pos+1)+' of '+before.length+'</b> with the authenticated clipboard URL?<br><br>Every other addon and sort order stay exactly as fresh-pulled. A backup JSON downloads first. Old PenguPlay URL is deleted, new URL upserted at sortOrder '+pos+', then verify pull. Undo kept.';
+    arcPenguGate.show();
+  }catch(e){$('arcMsg').textContent='❌ PenguPlay fix: '+e.message;log('ArcTV pengu fix error: '+e.message);}
+}
+async function pushArcPenguFix(){
+  const p=arcPenguPending; if(!p)return;
+  try{
+    const remote=await arcLoad();
+    if(remote.length!==p.before.length||remote.map(a=>arcAddonName(a)+'|'+(a.manifestUrl||'')).join('\n')!==p.before.map(a=>arcAddonName(a)+'|'+(a.manifestUrl||'')).join('\n'))
+      throw new Error('ArcTV addon list moved since plan, reload and retry, nothing pushed');
+    downloadJson('arctv-addons-before-pengu-fix.json',{exported_at:new Date().toISOString(),addons:remote});
+    const payload=deep(remote).map((a,i)=>{a.sortOrder=i;return a;});
+    payload[p.pos]=Object.assign({},payload[p.pos],{manifestUrl:p.manifestUrl,addonId:p.manifest.id,name:p.manifest.name||'PenguPlay',manifestJson:p.manifest,enabled:true,sortOrder:p.pos,updatedAt:new Date().toISOString()});
+    arcPenguUndo=deep(remote);
+    const check=await arcPushList(payload,remote);
+    const ok=check.length===payload.length&&check.map(arcAddonName).join('|')===payload.map(arcAddonName).join('|')&&check[p.pos].manifestUrl===p.manifestUrl;
+    log('ArcTV pengu fix verify pull '+(ok?'✅':'❌')+' '+check.length+' addons order ['+check.map(arcAddonName).join(' | ')+'] PenguPlay #'+(p.pos+1));
+    arcAddons=check; arcRender();
+    $('arcPenguUndoBtn').classList.remove('hidden'); $('arcPenguUndoBtn').disabled=false;
+    $('arcMsg').textContent=(ok?'🐧 PenguPlay replaced and verified at #':'⚠️ PenguPlay pushed but verify mismatch at #')+(p.pos+1)+' of '+check.length+'.';
+  }catch(e){$('arcMsg').textContent='❌ PenguPlay fix failed: '+e.message+' '+arcPenguRouteAdvice();log('ArcTV pengu fix FAILED: '+e.message);}
+  finally{arcPenguPending=null;}
+}
+async function undoArcPenguFix(){
+  if(!arcPenguUndo)return;
+  try{
+    const current=await arcLoad();
+    const check=await arcPushList(deep(arcPenguUndo),current);
+    const ok=check.length===arcPenguUndo.length&&check.map(a=>a.manifestUrl||'').join('|')===arcPenguUndo.map(a=>a.manifestUrl||'').join('|');
+    log('ArcTV pengu fix undo verify pull '+(ok?'✅':'❌')+' '+check.length+' addons');
+    arcAddons=check; arcRender();
+    if(ok){arcPenguUndo=null;$('arcPenguUndoBtn').disabled=true;}
+    $('arcMsg').textContent=ok?'↩️ PenguPlay fix undone and verified.':'⚠️ Undo pushed but verify mismatch.';
+  }catch(e){$('arcMsg').textContent='❌ PenguPlay undo failed: '+e.message+' '+arcPenguRouteAdvice();log('ArcTV pengu fix undo FAILED: '+e.message);}
+}
+const arcPenguGate=makeInlineGate('arcPenguFix',$('arcPenguConfirmBox'),$('arcPenguClipboardBtn'));
+$('arcPenguClipboardBtn').addEventListener('click',()=>startArcPenguFix());
+$('arcPenguYesBtn').addEventListener('click',()=>{arcPenguGate.hide();pushArcPenguFix();});
+$('arcPenguNoBtn').addEventListener('click',()=>{arcPenguGate.hide();arcPenguPending=null;log('ArcTV pengu fix cancelled, nothing pushed');});
+$('arcPenguUndoBtn').addEventListener('click',()=>undoArcPenguFix());
+
 $('arcLibraryBtn').onclick=async()=>{try{const [w,c,h]=await Promise.all([arcReq('/user/watchlist'),arcReq('/user/continue-watching'),arcReq('/user/history')]);
  arcLib={watchlist:w,continueWatching:c,history:h};$('arcLibBackupBtn').disabled=false;
  const n=x=>((x&&(x.items||x))||[]).length;
