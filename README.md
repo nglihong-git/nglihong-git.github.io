@@ -20,7 +20,9 @@ application before it may send vehicle commands. This site is that domain:
 | `/.well-known/appspecific/com.tesla.3p.public-key.pem` | The application's EC public key (P-256), served verbatim for Tesla's verification. |
 | `/callback.html` | OAuth redirect target for the Tesla authorization flow; displays the returned authorization code so the owner can complete sign-in. |
 | `/index.html` | Navigation hub for present and future GitHub Pages tools and project sites. |
-| `/nuvio/index.html` | Nuvio Account Manager, a browser tool for managing Nuvio profiles, addons, and plugins through the Nuvio API. Hosted in this user site for now. |
+| `/nuvio/index.html` | Nuvio Account Manager v2.14.0, browser tool for Nuvio profiles, addons, plugins, collections, and home rows through the Nuvio API. |
+| `/tesla-automation/` | Tesla Automation, Explained, plain-language feature guide. |
+| `/agent-operator/` | The Agent Operator, anonymized AI agent practice profile and scorecard kit. |
 | `/.nojekyll` | Empty marker so GitHub Pages serves the `.well-known` folder instead of ignoring dot-folders (Jekyll default). |
 
 ## Site architecture
@@ -51,6 +53,10 @@ curl -s https://nglihong-git.github.io/.well-known/appspecific/com.tesla.3p.publ
 
 Expected: HTTP 200 and a PEM block beginning `-----BEGIN PUBLIC KEY-----`,
 identical to the public key registered with the NG Hub application.
+
+## Latest refresh
+
+- **2026-12-30**: Front door refresh. Nuvio Account Manager at **v2.14.0** (generic collection cover editor, exact shared home reorder, production generic only). Skills Library space in build: all custom skills viewable, editable, exportable, shareable SKILL.md links, one canonical place, no mirrors. Nightly VCS delta commit skill v1.1.0 refreshes this README and front page daily or on delta changes. MCP relationship rule: organized, knowledge recorded, keep improving, never repeat same mistakes, never waste each other's time or resources.
 
 ## Changelog
 
