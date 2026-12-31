@@ -23,6 +23,7 @@ application before it may send vehicle commands. This site is that domain:
 | `/nuvio/index.html` | Nuvio Account Manager v2.14.0, browser tool for Nuvio profiles, addons, plugins, collections, and home rows through the Nuvio API. |
 | `/tesla-automation/` | Tesla Automation, Explained v1.1.0, plain-language feature guide, refreshed 2026-12-30. |
 | `/agent-operator/` | The Agent Operator v1.1.0, anonymized AI agent practice profile and scorecard kit, refreshed 2026-12-30. |
+| `/skills/` | Skills Library, 26 custom skills published anonymized as `skills/<skill>/SKILL.md` with CHANGELOG.md, refreshed 2026-12-30. Latest: cybersecurity-expert v1.0.3, nuviofy-glassio v1.21.0, uscis-case-checks v1.2.0. |
 | `/.nojekyll` | Empty marker so GitHub Pages serves the `.well-known` folder instead of ignoring dot-folders (Jekyll default). |
 
 ## Site architecture
@@ -56,6 +57,7 @@ identical to the public key registered with the NG Hub application.
 
 ## Latest refresh
 
+- **2026-12-30 nightly**: Skills Library now **26 published anonymized** here, master library **28 skills** with 2 not published here yet. Added cybersecurity-expert **v1.0.3**, synced nuviofy-glassio **v1.21.0** and uscis-case-checks **v1.2.0** anonymized copies, secret and personal scan clean. Landed locally today: custom-connector-factory **v1.1.0** and Lidl CLI **v0.3.1**, not published here. Nuvio **v2.14.0**, Tesla Automation guide **v1.1.0**, Agent Operator **v1.1.0** verified current. Tesla key, callback, and `.nojekyll` untouched.
 - **2026-12-30**: Whole repo refresh. Agent Operator **v1.1.0** and Tesla Automation guide **v1.1.0** updated with the MCP relationship rule, nightly delta commits, 25-skill library, connector bridge tiers, platform request digest, persisted space UI state, and trunk guard plus seasonal charge limits. Nuvio **v2.14.0** verified current. Tesla key, callback, and `.nojekyll` untouched.
 - **2026-12-30**: Front door refresh. Nuvio Account Manager at **v2.14.0** (generic collection cover editor, exact shared home reorder, production generic only). Skills Library space live and all 25 skills published anonymized in `skills/<skill>/SKILL.md` with CHANGELOG.md: viewable, editable, exportable, shareable SKILL.md links, one canonical place, no mirrors, secret and personal scan clean. Nightly VCS delta commit skill v1.1.0 refreshes this README and front page daily or on delta changes. MCP relationship rule: organized, knowledge recorded, keep improving, never repeat same mistakes, never waste each other's time or resources.
 

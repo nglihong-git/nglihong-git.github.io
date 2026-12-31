@@ -431,6 +431,157 @@ not done, however well the underlying API calls work.
 
 ## Changelog
 
+- v1.21.0, 2026-12-30: Roku Network access Permissive native mute verified.
+  User flipped Settings, System, Advanced system settings, Control by
+  mobile apps, Network access to Permissive. VolumeMute ECP now 200
+  native 35-48ms warm, mute/unmute cycles restore premute exactly
+  (10 then 19), daemon persists native=true in tracked state. Fallback
+  down/up retained only if native ever returns non-200.
+
+- v1.20.0, 2026-12-30: Roku mute exact + volume hold acceleration.
+  Parallel ECP step posts race and Roku drops most (40 parallel downs
+  moved 100 to 60, restore wandered 60 to 80 to 100): steps sequential
+  only, about 38ms/step warm, scale 0 to 100 not 40. Limited mode
+  allowlist verified: VolumeUp/Down keypress+keydown+keyup 200,
+  VolumeMute, navigation, query 403, no volume/mute readback endpoint.
+  Navigation blocked means Network access Enabled/Permissive cannot be
+  flipped remotely. Mute: native VolumeMute tried first every press,
+  fallback tracked level/premute/muted persisted on TV, mute keydown
+  VolumeDown hold 3s to zero rail plus 10 sequential downs, unmute
+  sequential VolumeUp exact premute. VolUp from mute restores
+  premute+1. Verified premute 100 and 80 cycles exact step counts.
+  Roku OSD overlay cannot be captured by Fire TV screencap. Volume
+  hold acceleration: client tap 1 step, hold delay then interval
+  shrinks and batch grows (vol_up:N cap 20 sequential tracked daemon),
+  one in flight, release drops pending, no overshoot queue.
+
+- v1.19.0, 2026-12-30: express glow + Live TV/Settings intents. Persistent
+  last-app gold border reads as stuck glow: press feedback transient
+  ~600ms fade only. Settings package has no LAUNCHER activity (monkey
+  aborted); grey clock Apps/Sleep/Mirroring/Settings screen is
+  settings.v2/.hud.HudActivity quick-settings HUD, same protected package,
+  never debloat it. HUD Settings tile launches Amazon launcher, home
+  watcher redirects Glassio. Working Settings route DeviceActivity direct
+  (My Fire TV page). Nuviofy launcher .Icone_original not .MainActivity;
+  Live TV guide = leanback launch + ~7s splash wait + injected Menu 82,
+  verified guide screenshot. Key 82 too early hits splash, no guide.
+
+- v1.18.0, 2026-12-30: Menu/volume/mute inject traps. Injected Menu 82
+  ignored by Glassio accessibility in playback (physical only): remote
+  Menu must launch Glassio MainActivity explicitly (am start, ~0.5s;
+  monkey 3.3s). Fire TV HDMI output fixed-volume STREAM_MUSIC 15/15:
+  keyevent 24/25/164, AudioManager adjust/set, handleVolumeKey, stream
+  mute all verified no-op; CEC sendVolumeKeyEvent needs signature
+  HDMI_CEC, Amazon sendCecMessage signature too, master mute needs
+  signature MODIFY_AUDIO_ROUTING. Working volume route is Roku TV ECP:
+  SSDP discover roku:ecp, cache IP, POST :8060/keypress/VolumeUp|Down
+  36-38ms cached, first discover ~1.8s. VolumeMute 403 when
+  ecp-setting-mode=limited (up/down allowed): fallback stateful
+  VolumeDown x40 / VolumeUp x40, exact restore only if prior >=40,
+  true mute needs Roku Network access Permissive. Key name aliases:
+  Space vol_up/vol_down/play_pause vs daemon volup/voldown, accept both
+  everywhere or bad-key. True long-press: DOWN, repeat events
+  FLAG_LONG_PRESS, UP with original downTime, 800ms; long_ok verified
+  Glassio context menu; accessibility ACTION_LONG_CLICK fallback.
+  iOS remote buttons: user-select/-webkit-touch-callout none,
+  touch-action manipulation/none, contextmenu prevented, pointer
+  capture, else hold highlights button text. Hide daemon app from
+  launcher: drop LAUNCHER/LEANBACK categories, accessibility + boot
+  receiver unaffected, explicit activity start still works.
+
+- v1.17.0, 2026-12-30: Cync connect-on-demand cost list 4.5s toggle
+  5.5-5.7s. Warm session daemon localhost token auth, pre-warm, idle
+  disconnect 15m (one live connection per account, permanent hold fights
+  phone app), list cache TTL 5s, pipelined multi-target sends, readback
+  poll 100ms instead fixed sleeps, retry once, reconnect once, batch
+  subprocess fallback. Verified list 485ms uncached 4ms cached, Sofa
+  off/on 306/409ms, All off/on 509/308ms, unauth 401, restored both on.
+  Tunnel leg still adds its own latency on top of backend ms.
+
+- v1.16.0, 2026-12-30: free SSH tunnel (localhost.run) rotates domain on
+  every restart and throttles bandwidth; stale Space direct URL returns
+  HTTP 502 while localhost backend healthy, looks like app failure.
+  Tokenless tunnel watchdog: 60s unauth health POST expect 401 (backend
+  reached), restart tunnel after 2 fails (502/timeout), record current
+  URL state file chmod 600 for Space config sync, watchdog-enrolled unit
+  copy. Backend action errors return 500, tunnel transport 502/503/504,
+  never conflate: 500 no queue retry, transport falls back to bridge
+  queue automatically including read-only list ops (list never waking
+  bridge was the bug). Space config tries current then previous tunnel
+  URL. Rotation gap covered by queue fallback until config syncs.
+
+- v1.15.0, 2026-12-30: Remote/Cync top tabs separate views persisted instant switch, less crowded. Cync trap: Sofa off can retain brightness100 while Kitchen off reads brightness0, toggle state strictly readback is_on never brightness, explicit absolute On/Off buttons, mismatch retry once then error, latency/readback log. Direct verified Sofa on/off 5124/5182ms, Kitchen on/off 5336/5012ms, restored both off.
+
+- v1.14.0, 2026-12-30: Cync lights in Fire TV Remote Space: All On/Off, individual Sofa/Kitchen toggles, brightness slider/steppers, state readback, latency log, persisted fold. Backend action cync via cync_batch.py one connect-on-demand session batch, owner gate, credentials never client. Verified list 3827ms, brightness100 readback 5095ms, both online on 100 dimming.
+
+- v1.13.0, 2026-12-30: tunnel handler total 9.9s backend 0ms, wake/relay
+  is critical path. Own on-TV daemon: shell-uid app_process dex injects via
+  InputManager reflection (median 273ms via ADB forward, daemonMs 74-184;
+  `input keyevent` shell cmd 1.3-3.0s on TV, never per-key), accessibility
+  APK fallback port+1 auto-binds boot (focusSearch dpad unreliable canvas
+  apps), systemd reviver relaunches shell daemon after TV reboot within
+  60s. Auth short-lived HMAC token exp max 600s issued owner-gated by
+  Space server, LAN/Tailscale source only, CORS + Private-Network headers,
+  phone client direct fetch LAN then Tailscale, tunnel/queue fallback only.
+  Pre-warm token on visibility return, wake never on tap critical path.
+  Instrument tap/handler/token-age/direct/daemon/result/idle per tap,
+  compare foreground continuous vs after switch/idle before blaming wake.
+- v1.12.0, 2026-12-30: agent-spawn bridge total 6.4s unacceptable. Direct
+  authenticated tunnel handler fetch to VM backend, queue fallback only,
+  persistent ADB shell write 0-1ms, bearer token server-side only, rotation
+  script plus Space config update same task, tunnel systemd watchdog.
+  Cloudflared quick tunnel can fail egress TLS, SSH reverse tunnel via
+  proxy CONNECT is fallback. On-TV inject daemon ~15ms is future fastest.
+
+- v1.11.0, 2026-12-30: auto-status loop trap: load/result/poll must never
+  enqueue status repeatedly. Bounded initial status once when stale, server
+  dedupe in-flight/recent, manual Status only otherwise, headline stays
+  connected while in flight, poll 250 ms in flight then stop. Latency:
+  synchronous adb input keyevent measured 1171 ms, fire-and-forget nohup
+  keyevent backend 145-151 ms, remove per-command adb connect, optimistic
+  UI, batch hold-repeat. Agent-spawn bridge leg still 1-2 s actual delivery,
+  under-300 ms perceived only, no public token tunnel.
+- v1.10.0, 2026-12-30: Space handler filesystem is isolated, file queue
+  impossible regardless permissions, owner error no heartbeat file readable.
+  Supported transport: Space DB queue, ctx.agent.spawnTask VM bridge executes
+  token-auth localhost backend, bridgeResult callback with one-time drain
+  token (spawned callbacks carry no viewer), heartbeat in DB, 1m silent tick
+  rescues stranded queue without idle agent spawns. Retire file poller.
+  Owner tap remains end-to-end proof, sandbox non-owner denial is not proof.
+- v1.9.1, 2026-12-30: owner UI stale heartbeat trap. Poller heartbeat
+  file fresh but Space showed 12:43 DB value and dropped fresh Home:
+  privileged handler could not traverse bridge dir (perms), so file
+  queue sync silently failed and DB fallback masked it. Fix group
+  traversable bridge/queue dirs, owner load/status read heartbeat file
+  directly (DB fallback only), UI polls 3s showing heartbeat age plus
+  sync detail naming path/error when stale. Coalesce/drop only commands
+  older than 30s by server enqueue timestamp / inbox mtime, fresh Home
+  always executes. Sandbox viewer is non-owner: identical-path test is
+  not owner-visible proof, next owner open must show fresh timestamp.
+- v1.9.0, 2026-12-30: agent-wake bridge is not a bridge. Heartbeat froze
+  12:43, 13 queued. Tokenless systemd poller plus workspace file queue:
+  Space privileged handlers write inbox/<id>.json, poller executes
+  allowlisted localhost backend, writes outbox result + heartbeat every
+  3s, watchdog-enrolled unit copy. No agent token polling, script cannot
+  call artifact actions. Coalesce stale status/screenshot/power, stale
+  repeat keys to one, stale power never executes. Persistent adb shell
+  select/readline and dumpsys grep broken-pipe hang status; per-command
+  adb shell + light status verified 534ms, Right 2118ms.
+- v1.8.0, 2026-12-30: Space action host cannot reach VM localhost backend,
+  never design Space fetch to 127.0.0.1. Private command queue in Space DB:
+  queued/executing/done/failed plus latency, bridge claim/result/heartbeat
+  actions, UI distinguishes bridge-offline vs TV-offline. Tokenless code
+  poller cannot call artifact actions, spawned bridge agent is supported
+  route until local action channel exists. TV on but ADB/Tailscale TCP empty
+  means TV-side network/ADB stuck, reconnect/forwarder restart cannot fix.
+- v1.7.0, 2026-12-30: Fire TV mobile app "No Fire TV Found" after debloat:
+  discovery rides WhisperPlay/DIAL, so re-enable only
+  com.amazon.awvflingreceiver, com.amazon.dialservice, com.amazon.cast.sink,
+  com.amazon.livedeviceservice, com.amazon.sharingservice.android.client.proxy,
+  never the whole debloat list. Companion remote pattern: token-authenticated
+  localhost backend over persistent ADB shell (allowlisted keys/apps/text/
+  screenshot, fast-fail when TV offline), owner-gated Space UI on top, no
+  public unauthenticated control path. Screenshot stays the small 960 JPEG.
 - v1.5.0, 2026-12-29: generic production editors promoted from a
   named repair: collection cover URL edit plus exact shared home row
   reorder in shared core, sandbox inherits, no account constants in
