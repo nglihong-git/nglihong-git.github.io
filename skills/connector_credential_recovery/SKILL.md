@@ -14,9 +14,9 @@
 
 - Call `credentials.request_api_access` with the saved details and `"reconnect": true` when the connector doc allows a reconnect.
 
-- Treat a card that only says Added and offers no edit field as view only. Do not send the user back to that same card again.
+- Treat a card that only says Added and offers no edit field as view only. Never resend an identical connect card for that service and expect an edit field to appear.
 
-- Give the user the remove then re-add path early. Ask them to disconnect or remove the connector in Settings, then open the fresh add link.
+- Switch route at once when a reconnect card offers no edit. Give the remove then re-add path early, asking the user to disconnect or remove the connector in Settings before opening the fresh add link, or use a distinct service name slot for the replacement credential and point the dependent job at the slot that verified.
 
 - Keep the fallback plan running while the credential is replaced, so the dependent job still produces a result.
 
@@ -28,11 +28,17 @@
 
 - Log the connector name, the failure time, the portal check result and the verification result in the project build log.
 
-- Stop after one failed re-add and report the blocker plainly instead of looping the same card.
+- Stop after one failed re-add and report the blocker plainly.
 
 ## Take in a new credential securely
 
-- Check the secure intake routes before asking for any password or key. Cover a vault card for browser sign-in, the registered API access flow for a script or connector, a provider token or OAuth grant, and a dedicated secondary account invited from the main account with a generated password.
+- Run this preflight before writing any ask that contains paste, send, type, or take over for a password. It covers account passwords, app specific passwords, config passwords, configure page passwords, and passwords a browser task would type, not only connector keys.
+
+- Check the secure intake routes before asking for any password or key. Cover a vault card for browser sign-in, the registered API access flow for a script or connector, a provider token or OAuth grant, a local hidden input on the user computer, a session token route, and a dedicated secondary account invited from the main account with a generated password.
+
+- Offer the vault card in the same message whenever a browser sign-in or configure page can use it. Do not ask the user to take over a browser and type a password there before the vault card route is offered.
+
+- Name the exact account a credential belongs to before it is generated or entered, and confirm the account shown on the generation page. An app specific password generated under one account rejects under another, and that account mismatch must be ruled out before a copy error is suggested.
 
 - State up front when a script cannot read a vault saved login back. A vault card that only serves the browser does not finish a script login, and presenting it as if it does forces a second ask.
 
