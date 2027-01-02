@@ -34,11 +34,19 @@
 
 - Say which price applies after the first term ends, and do not carry a first term price forward as the ongoing price.
 
+## State excluded charges before any verdict
+
+- Treat a headline price as incomplete until its exclusions are named. Before any verdict, ranking, or saving claim, state whether the price excludes fees, taxes, and one time activation or setup charges, and give an estimated all-in total beside the headline.
+
+- Apply this to every price comparison, not only to reward math. A plan quoted as a round monthly figure plus tax can still exclude line fees and a first invoice activation charge, and repeating the headline in later verdicts does not make it the price paid.
+
+- Label the all-in figure as an estimate when the exact fees land only on the first invoice, and say what would confirm it. Never present the headline as exact because a competing offer prices its fees in.
+
 ## Price the full cost to collect a reward
 
 - Use the reward amount for the exact category, plan, or tier the user would buy, never the headline up to amount, and name the category beside the figure.
 
-- Build the all-in monthly cost before any net figure: base price with its conditions such as autopay or paperless billing, carrier or operational fees, taxes and mandated surcharges for the user's location, and any activation or setup fee.
+- Build the all-in monthly cost before any net figure, using the exclusions named above plus price conditions such as autopay or paperless billing and mandated surcharges for the user's location.
 
 - Price the full holding period needed to collect, including the stated posting window and one extra billing cycle when posting can drag past it, because cancelling before the reward posts can void it.
 

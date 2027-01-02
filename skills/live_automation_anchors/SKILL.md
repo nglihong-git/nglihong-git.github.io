@@ -70,6 +70,16 @@
 
 - Test the gate with the sampled payload for each state it must tell apart, such as parked and moving or ready and downloading, before you call the watcher armed.
 
+## Prove arrival lead time, not just radius
+
+- Treat an armed radius as a claim to prove, not as success. Work out the lead time from the poll cadence and the approach speed, because a wide radius still fires late when location reads lag and the first read inside the radius lands near the destination.
+
+- Verify the backup path health at arm time and again before the expected arrival. Report the automation as armed only when the main path and the named backup are both healthy, and name a false backup health check instead of repeating an older healthy result.
+
+- Judge the first real arrival by the audit record, including the distance and time of the trigger attempt against when the user reached the gate or door. An unlocked or success response after arrival is a late fire, not a working arrival opener.
+
+- Fix a late fire by shortening the near destination poll interval or adding a faster location signal, then prove the next arrivals trigger with time to spare. Widening the radius alone does not fix poll lag.
+
 ## Make safeguards survive a missed window
 
 - Never bound a safety or turn-off check to a narrow clock window alone, because a reboot, outage, or stalled host can eat the whole window and leave the controlled thing running for hours.
